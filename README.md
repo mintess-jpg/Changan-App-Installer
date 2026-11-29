@@ -15,7 +15,7 @@
 
 ---
 
-## ▶ Promo — 20 seconds
+## ▶ Promo
 
 
 ![Changan App Installer — 20 second promo](assets/promo-preview.gif)

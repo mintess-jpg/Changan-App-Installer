@@ -2,7 +2,7 @@
 
 <img src="assets/logo.png" width="96" alt="Changan App Installer">
 
-# Changan Tətbiq Quraşdırıcısı
+# Changan App Installer
 
 **APK Signer &amp; ADB Installer for Changan / Qiyuan head units (Android 9)**
 

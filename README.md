@@ -17,7 +17,6 @@
 
 ## ▶ Promo — 20 seconds
 
-https://github.com/mintess-jpg/Changan-APK-Installer-Release/releases/download/v1.0.0/promo.mp4
 
 ![Changan App Installer — 20 second promo](assets/promo-preview.gif)
 

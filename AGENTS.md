@@ -38,9 +38,16 @@ A local `prepare-commit-msg` hook strips those lines before the message is recor
 history has been rewritten to remove earlier ones. Keep new messages clean: one or two
 specific sentences, no tool credit, no promotional footer.
 
+## Brand and wording
+
+- The product name is **Changan App Installer**. Never translate it: not in UI strings, window
+  titles, diagnostics, README, release notes or asset file names.
+- Say **Changan head units** (or "Changan headunit" when singular). Never write "Qiyuan" and
+  never name an Android version.
+
 ## Releases
 
 - Tag format `vX.Y.Z`; test builds are published with `--prerelease`.
 - Release notes are written in Azerbaijani, English and Russian, matching the v1.0.0 layout
   (asset table, what's new, install steps, requirements, SHA-256 checksum).
-- Attach exactly one asset per release, named `Changan-Tetbiq-Qurasdiricisi-vX.Y.Z.zip`.
+- Attach exactly one asset per release, named `Changan-App-Installer-vX.Y.Z.zip`.

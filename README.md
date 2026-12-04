@@ -4,9 +4,9 @@
 
 # Changan App Installer
 
-**APK Signer &amp; ADB Installer for Changan / Qiyuan head units (Android 9)**
+**APK Signer &amp; ADB Installer for Changan head units**
 
-[![Release](https://img.shields.io/badge/release-v1.0.0-F08A3C?style=flat-square)](https://github.com/mintess-jpg/Changan-APK-Installer-Release/releases/latest)
+[![Release](https://img.shields.io/badge/release-v1.0.1-F08A3C?style=flat-square)](https://github.com/mintess-jpg/Changan-App-Installer/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2C261C?style=flat-square)](#requirements)
 [![Build](https://img.shields.io/badge/source-closed%20%C2%B7%20binary%20only-877D6A?style=flat-square)](#license)
 [![Telegram](https://img.shields.io/badge/Telegram-changan__club__101-2AABEE?style=flat-square&logo=telegram&logoColor=white)](https://t.me/changan_club_101)
@@ -24,7 +24,7 @@
 
 ## What it is
 
-A single-file Windows utility for **Changan / Qiyuan** head units running **Android 9**. It installs
+A single-file Windows utility for **Changan** head units. It installs
 APKs over USB ADB, re-signs them in-app with the Changan vendor certificate so the head unit
 accepts them, and gives you a real view of everything already installed on the unit.
 
@@ -58,8 +58,8 @@ vendor certificate — nothing else to set up.
 
 ## Download &amp; installation
 
-1. Open the **[Releases](https://github.com/mintess-jpg/Changan-APK-Installer-Release/releases/latest)** page.
-2. Download **`Changan-Tetbiq-Qurasdiricisi-v1.0.0.zip`**.
+1. Open the **[Releases](https://github.com/mintess-jpg/Changan-App-Installer/releases)** page.
+2. Download **`Changan-App-Installer-v1.0.1.zip`**.
 3. **Extract the whole archive** — `tools\`, `fonts\`, `cert.jks` and the executable must stay in the
    same folder.
 4. Run **`Changan App Installer.exe`**. Nothing is installed system-wide; settings are written to
@@ -97,23 +97,22 @@ app.ico, logo.png            branding assets
 README.txt                   quick start (EN / AZ / RU)
 ```
 
-**SHA-256** of `Changan-Tetbiq-Qurasdiricisi-v1.0.0.zip`:
+**SHA-256** of `Changan-App-Installer-v1.0.1.zip`:
 
 ```
-d9b1a628e142f1dbef36289d7183ea1873644a93dbb7e6ff40807250b564dd11
+75af2bbbd3de8f4d3434ebd5b4c7137c386d3140ab40458e06b4b2eb9946465c
 ```
 
 ## Azərbaycanca
 
-**Changan Tətbiq Quraşdırıcısı** — Android 9 ilə işləyən Changan / Qiyuan avtomobil ekranları üçün
-Windows proqramıdır. USB (və ya simsiz ADB) vasitəsilə APK quraşdırır, tətbiqləri Changan vendor
+**Changan App Installer** — Changan avtomobil ekranları üçün Windows proqramıdır. USB (və ya simsiz ADB) vasitəsilə APK quraşdırır, tətbiqləri Changan vendor
 sertifikatı ilə yenidən imzalayır (APK Signature Scheme v2, Java tələb etmir), ekranda quraşdırılmış
 bütün tətbiqləri real adları ilə göstərir və texniki xidmət alətləri (ekran şəkli, Android
 tənzimləmələri, yenidən başlatma, keş təmizləmə) təqdim edir. Proqram quraşdırma tələb etmir — arxivi
 açıb `Changan App Installer.exe` faylını işə salmaq kifayətdir. İnterfeys Azərbaycan, Rus və İngilis
 dillərindədir; açıq və tünd mövzular mövcuddur.
 
-**Quraşdırma:** [Releases](https://github.com/mintess-jpg/Changan-APK-Installer-Release/releases/latest)
+**Quraşdırma:** [Releases](https://github.com/mintess-jpg/Changan-App-Installer/releases)
 səhifəsindən ZIP faylını endirin → arxivi tam açın → `Changan App Installer.exe`-ni işə salın →
 avtomobil ekranında USB debugging-i aktiv edin və USB kabel ilə qoşulun.
 

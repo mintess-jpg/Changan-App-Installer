@@ -100,7 +100,7 @@ README.txt                   quick start (EN / AZ / RU)
 **SHA-256** of `Changan-App-Installer-v1.0.2.zip`:
 
 ```
-a720fb7ce73c9954fb99a904f84712bef7860787d19892c8eddb816a00ebc1e8
+295bf94e0aed825b48aaeca8b32f8ad23ad6a6bfbbefc15f23faebbb56faa23f
 ```
 
 ## Azərbaycanca

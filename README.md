@@ -6,7 +6,7 @@
 
 **APK Signer &amp; ADB Installer for Changan head units**
 
-[![Release](https://img.shields.io/badge/release-v1.0.1-F08A3C?style=flat-square)](https://github.com/mintess-jpg/Changan-App-Installer/releases)
+[![Release](https://img.shields.io/badge/release-v1.0.2-F08A3C?style=flat-square)](https://github.com/mintess-jpg/Changan-App-Installer/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2C261C?style=flat-square)](#requirements)
 [![Build](https://img.shields.io/badge/source-closed%20%C2%B7%20binary%20only-877D6A?style=flat-square)](#license)
 [![Telegram](https://img.shields.io/badge/Telegram-changan__club__101-2AABEE?style=flat-square&logo=telegram&logoColor=white)](https://t.me/changan_club_101)
@@ -59,7 +59,7 @@ vendor certificate — nothing else to set up.
 ## Download &amp; installation
 
 1. Open the **[Releases](https://github.com/mintess-jpg/Changan-App-Installer/releases)** page.
-2. Download **`Changan-App-Installer-v1.0.1.zip`**.
+2. Download **`Changan-App-Installer-v1.0.2.zip`**.
 3. **Extract the whole archive** — `tools\`, `fonts\`, `cert.jks` and the executable must stay in the
    same folder.
 4. Run **`Changan App Installer.exe`**. Nothing is installed system-wide; settings are written to
@@ -97,10 +97,10 @@ app.ico, logo.png            branding assets
 README.txt                   quick start (EN / AZ / RU)
 ```
 
-**SHA-256** of `Changan-App-Installer-v1.0.1.zip`:
+**SHA-256** of `Changan-App-Installer-v1.0.2.zip`:
 
 ```
-75af2bbbd3de8f4d3434ebd5b4c7137c386d3140ab40458e06b4b2eb9946465c
+a720fb7ce73c9954fb99a904f84712bef7860787d19892c8eddb816a00ebc1e8
 ```
 
 ## Azərbaycanca

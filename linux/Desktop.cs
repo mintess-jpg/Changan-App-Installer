@@ -154,7 +154,7 @@ namespace ChanganApp
             layout=new Grid{RowDefinitions=new RowDefinitions("Auto,Auto,*,145"),ColumnDefinitions=new ColumnDefinitions("300,*"),Margin=new Thickness(18),IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(0,0,0,15)};
             brand.Children.Add(new Border{Width=32,Height=32,Background=accent,OpacityMask=new ImageBrush(Picture("logo.png"))});
-            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(Label("735",24,accent,true));brand.Children.Add(Label("LINUX   /   2.0.0",11,muted));
+            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(Label("735",24,accent,true));brand.Children.Add(Label("LINUX   /   2.1.0",11,muted));
             Put(layout,brand,0,0,2);
             var menu=new WrapPanel{Margin=new Thickness(0,0,0,8)};
             for(int i=0;i<tabs.Length;i++){
@@ -189,9 +189,10 @@ namespace ChanganApp
                 Label(dev.Serial==null?T("ConnectHint"):T("ConnectedPrefix")+dev.Serial+"\n"+model+" · Android "+version,12,muted),choose,
                 Row(Btn(T("RefreshDevices"),Refresh),Btn(T("Connect"),Connect,true)));
         }
+        DeviceProfile profile;
         int catalogVersion;
         readonly Dictionary<string,string> labels=new Dictionary<string,string>();
-        void Disconnect(){catalogVersion++;dev.Serial=null;model=null;version=null;packages.Clear();}
+        void Disconnect(){profile=null;catalogVersion++;dev.Serial=null;model=null;version=null;packages.Clear();}
         async Task Refresh(){
             Disconnect();devices=new string[0];Draw();
             var result=await dev.Run(new[]{"devices"},false);
@@ -204,14 +205,15 @@ namespace ChanganApp
             if(serial==null){Log(T("DeviceRequiredMsg"));return;}
             dev.Serial=serial;
             try{
-                string cmd="echo probe; getprop ro.product.model; getprop ro.build.version.release; getprop ro.product.name; getprop ro.product.device; getprop ro.product.marketname";
+                string cmd="echo probe; getprop ro.product.model; getprop ro.build.version.release; getprop ro.product.name; getprop ro.product.device; getprop ro.product.marketname; "+DeviceProfile.Query;
                 var response=await dev.Run(new[]{"shell",cmd});
                 if(response.Contains("verify password",StringComparison.OrdinalIgnoreCase))response=await dev.Shell(cmd);
-                string[] parts=response.Replace("\r","").Split('\n');
+                profile=DeviceProfile.Parse(response);
+                string[] parts=response.Split(new[]{DeviceProfile.Marker},StringSplitOptions.None)[0].Replace("\r","").Split('\n');
                 int start=Array.FindIndex(parts,x=>x.Trim()=="probe");
                 if(start<0)throw new IOException(T("ErrPassword"));
                 model=parts.Skip(start+1).FirstOrDefault(x=>DetectModel(x)>=0)??parts.ElementAtOrDefault(start+1)??"";
-                version=parts.ElementAtOrDefault(start+2)??"?";Log(T("ConnectedPrefix")+serial);
+                version=parts.ElementAtOrDefault(start+2)??"?";Log(T("ConnectedPrefix")+serial+"\n"+profile.Describe(T));
             }catch{Disconnect();throw;}finally{Draw();}
         }
         async Task<string[]> Pick(bool many){

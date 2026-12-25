@@ -7,6 +7,9 @@ class Checks{
     public static async Task<int> Run(string[] args){
         Environment.CurrentDirectory=Directory.CreateTempSubdirectory("changan735-").FullName;
         var d=new Device{Adb=args[1],Serial="TEST",Password="sample",Log=Console.WriteLine,T=x=>x};
+        File.WriteAllText("vehicle.test","Qiyuan A05");
+        var profile=DeviceProfile.Parse(await d.Run(new[]{"shell",DeviceProfile.Query}));
+        if(profile.Api!=28 || profile.FreeKiB!=4194304 || profile.Dpi!=240)return 3;
         File.WriteAllText("retry.test","0");
         var data=new byte[65547];for(int i=0;i<data.Length;i++)data[i]=(byte)i;
         File.WriteAllBytes("binary test.apk",data);

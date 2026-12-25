@@ -59,6 +59,7 @@ namespace ChanganApp
 
         private AppSettings _settings;
         private string _selectedSerial;
+        private DeviceProfile _profile;
         private bool _needsPassword;
         private List<string> _selectedApkPaths = new List<string>();
         private string _selectedSignerApkPath;
@@ -443,7 +444,7 @@ namespace ChanganApp
                 VerticalContentAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0)
             };
-            _deviceCombo.SelectionChanged += (s,e) => { if (!_connecting && !_isInstalling && _deviceCombo.SelectedItem != null) { _selectedSerial = null; UpdateCar(); _statusText.Text = T("ConnectHint"); _deviceInfoText.Text = ""; _statusDot.Fill = _statusAura.Fill = BrushHex("#EF4444"); UpdateInstallButton(); } };
+            _deviceCombo.SelectionChanged += (s,e) => { if (!_connecting && !_isInstalling && _deviceCombo.SelectedItem != null) { _selectedSerial = null; _profile = null; UpdateCar(); _statusText.Text = T("ConnectHint"); _deviceInfoText.Text = ""; _statusDot.Fill = _statusAura.Fill = BrushHex("#EF4444"); UpdateInstallButton(); } };
             Grid.SetColumn(_deviceCombo, 0);
 
             _refreshBtn = MakeIconButton(IconRefresh, "", 12, 6);
@@ -2323,7 +2324,7 @@ namespace ChanganApp
         private async Task RefreshCoreAsync()
         {
             string previous = _selectedSerial;
-            _selectedSerial = null;
+            _selectedSerial = null; _profile = null;
             UpdateCar();
             _deviceCombo.Items.Clear();
             if (!File.Exists(_adbExe))
@@ -2357,7 +2358,7 @@ namespace ChanganApp
             }
             else
             {
-                _selectedSerial = null;
+                _selectedSerial = null; _profile = null;
                 _statusDot.Fill = BrushHex("#EF4444");
                 _statusAura.Fill = BrushHex("#EF4444");
                 if (pending.Count > 0)
@@ -2388,7 +2389,7 @@ namespace ChanganApp
             string serial = _deviceCombo.SelectedItem as string;
             if (string.IsNullOrEmpty(serial))
             {
-                _selectedSerial = null;
+                _selectedSerial = null; _profile = null;
                 _statusDot.Fill = BrushHex("#EF4444");
                 _statusAura.Fill = BrushHex("#EF4444");
                 _statusText.Text = T("NoDeviceSelected");
@@ -2401,13 +2402,16 @@ namespace ChanganApp
             _connectBtn.Content = MakeButtonContent(IconLink, T("Connecting"), BrushHex("OnAccent"));
             _selectedSerial = serial;
             _reportedModel = null;
+            _profile = null;
+            string profileOutput = null;
 
             string model = null;
             string ver = null;
             string probeError = null;
             await Task.Run(() =>
             {
-                var probe = RunAdb("shell \"echo probe; getprop ro.product.model; getprop ro.build.version.release\"", true, false);
+                var probe = RunAdb("shell \"echo probe; getprop ro.product.model; getprop ro.build.version.release; " + DeviceProfile.Query + "\"", true, false);
+                profileOutput = probe.Item2;
                 string combined = (probe.Item2 + "\n" + probe.Item3).ToLowerInvariant();
                 _needsPassword = combined.Contains("please input verify password");
                 if (!_needsPassword && probe.Item1 != 0) probeError = probe.Item3;
@@ -2416,14 +2420,15 @@ namespace ChanganApp
 
             if (_needsPassword)
             {
-                var props = await Task.Run(() => RunAdb("shell \"getprop ro.product.model; getprop ro.build.version.release\"", true, true));
+                var props = await Task.Run(() => RunAdb("shell \"getprop ro.product.model; getprop ro.build.version.release; " + DeviceProfile.Query + "\"", true, true));
+                profileOutput = props.Item2;
                 if (props.Item1 != 0) probeError = props.Item3;
                 SplitPropLines(props.Item2, out model, out ver);
             }
 
             if (probeError != null)
             {
-                _selectedSerial = null;
+                _selectedSerial = null; _profile = null;
                 _statusDot.Fill = _statusAura.Fill = BrushHex("#EF4444");
                 _statusText.Text = T("ConnectHint");
                 _deviceInfoText.Text = probeError;
@@ -2432,6 +2437,8 @@ namespace ChanganApp
             }
             model = string.IsNullOrWhiteSpace(model) ? T("CarHeadUnit") : model.Trim();
             ver = string.IsNullOrWhiteSpace(ver) ? "?" : ver.Trim();
+            _profile = DeviceProfile.Parse(profileOutput);
+            AppendInstallLog(T("TagInfo"), _profile.Describe(T));
             string auth = _needsPassword ? T("CarPasswordAuth") : T("StandardAndroid");
 
             _statusDot.Fill = BrushHex("#10B981");
@@ -2467,6 +2474,7 @@ namespace ChanganApp
             foreach (string raw in lines)
             {
                 string line = raw.Trim();
+                if (line == DeviceProfile.Marker) break;
                 if (line.Length == 0 || line == "probe") continue;
                 if (model == null) model = line;
                 else if (ver == null) { ver = line; break; }

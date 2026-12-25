@@ -1,6 +1,6 @@
 # Changan App Installer
 
-**735 · v2.0.0** · [Release notes](CHANGELOG.md) · [GPL-3.0](LICENSE) · [Telegram](https://t.me/changan_club_101)
+**735 · v2.0.0** · [Release notes](https://github.com/mintess-jpg/Changan-App-Installer/releases/tag/v2.0.0) · [GPL-3.0](LICENSE) · [Telegram](https://t.me/changan_club_101)
 
 Install APKs on Changan head units over USB, sign them locally, browse installed apps and capture screenshots. The interface supports Azerbaijani, Russian and English.
 

@@ -17,3 +17,6 @@ linux/dist/
 linux/portable/
 linux/preview*.png
 tests/*.png
+/AGENTS.md
+/CHANGELOG.md
+/local-docs/

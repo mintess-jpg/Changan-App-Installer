@@ -68,6 +68,8 @@ class Smoke {
  Call("ApplyThemeChange");
  var connect=(Task)Call("RefreshDevicesAsync");
  var pump=new DispatcherFrame();connect.ContinueWith(t=>pump.Continue=false);Dispatcher.PushFrame(pump);connect.Wait();
+ var profile=(DeviceProfile)Field("_profile").GetValue(w);
+ if(profile==null || profile.Api!=28 || profile.Dpi!=240 || profile.FreeKiB!=4194304 || profile.Resolution!="1920x720" || profile.RamKiB!=2097152 || profile.Abis!="arm64-v8a,armeabi-v7a")throw new Exception("USB profile");
  if(!((TextBlock)Field("_carName").GetValue(w)).Text.Contains(vehicle))throw new Exception("connection "+vehicle);
  Render((FrameworkElement)w.Content,vehicle.Replace(" ","")+".png");
  Console.WriteLine("connected: "+vehicle);

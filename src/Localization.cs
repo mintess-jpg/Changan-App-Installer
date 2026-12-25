@@ -10,6 +10,7 @@ namespace ChanganApp
                 {
                     "az", new Dictionary<string, string>
                     {
+                        { "ProfileUnknown", "Məlum deyil" }, { "ProfileFree", "Boş yer" }, { "PrimaryAbi", "əsas" },
                         { "AppTitle", "Changan Tətbiq Quraşdırıcısı" },
                         { "AppSubtitle", "APK İmzalayıcı və Quraşdırıcı · Android · USB ADB" },
                         { "Queue", "APK NÖVBƏSİ" },
@@ -222,6 +223,7 @@ namespace ChanganApp
                 {
                     "ru", new Dictionary<string, string>
                     {
+                        { "ProfileUnknown", "Неизвестно" }, { "ProfileFree", "Свободно" }, { "PrimaryAbi", "основная" },
                         { "AppTitle", "Установщик приложений Changan" },
                         { "AppSubtitle", "Подпись и установка APK · Android · USB ADB" },
                         { "Queue", "ОЧЕРЕДЬ APK" },
@@ -434,6 +436,7 @@ namespace ChanganApp
                 {
                     "en", new Dictionary<string, string>
                     {
+                        { "ProfileUnknown", "Unknown" }, { "ProfileFree", "Free" }, { "PrimaryAbi", "primary" },
                         { "AppTitle", "Changan App Installer" },
                         { "AppSubtitle", "APK Signer & Installer · Android · USB ADB" },
                         { "Queue", "APK QUEUE" },

@@ -1,0 +1,10 @@
+Package: changan735
+Version: 2.0.0-1
+Architecture: amd64
+Section: utils
+Priority: optional
+Maintainer: 735 <735@localhost>
+Depends: adb, libx11-6, libice6, libsm6, libfontconfig1, libc6 (>= 2.28), libstdc++6, zlib1g, libgcc-s1, libssl3 | libssl3t64 | libssl1.1
+Installed-Size: 96500
+Description: Changan App Installer by 735
+ Desktop APK signing and USB installation tools for Changan head units.

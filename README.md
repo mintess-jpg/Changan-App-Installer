@@ -1,129 +1,46 @@
-<div align="center">
-
-<img src="assets/logo.png" width="96" alt="Changan App Installer">
-
 # Changan App Installer
 
-**APK Signer &amp; ADB Installer for Changan head units**
+**735 · v2.0.0** · [Release notes](CHANGELOG.md) · [GPL-3.0](LICENSE) · [Telegram](https://t.me/changan_club_101)
 
-[![Release](https://img.shields.io/badge/release-v1.0.2-F08A3C?style=flat-square)](https://github.com/mintess-jpg/Changan-App-Installer/releases)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-2C261C?style=flat-square)](#requirements)
-[![Build](https://img.shields.io/badge/source-closed%20%C2%B7%20binary%20only-877D6A?style=flat-square)](#license)
-[![Telegram](https://img.shields.io/badge/Telegram-changan__club__101-2AABEE?style=flat-square&logo=telegram&logoColor=white)](https://t.me/changan_club_101)
+Install APKs on Changan head units over USB, sign them locally, browse installed apps and capture screenshots. The interface supports Azerbaijani, Russian and English.
 
-</div>
+| Download | Quick start |
+|---|---|
+| [Windows ZIP](https://github.com/mintess-jpg/Changan-App-Installer/releases/download/v2.0.0/Changan-App-Installer-v2.0.0.zip) | Extract all files and run **Changan App Installer.exe** on Windows 10/11. |
+| [Linux DEB · Preview](https://github.com/mintess-jpg/Changan-App-Installer/releases/download/v2.0.0/changan735_2.0.0-1_amd64.deb) | On Mint, Ubuntu, Kubuntu, Xubuntu, Debian or Kali run **sudo apt install ./changan735_2.0.0-1_amd64.deb**. |
+| [Linux portable · Preview](https://github.com/mintess-jpg/Changan-App-Installer/releases/download/v2.0.0/Changan735-linux-x64.tar.gz) | Install **android-tools** on Fedora or CachyOS, extract and run **./start.sh**. |
 
----
+Linux requires x86-64, glibc, ICU, X11 or XWayland and system ADB. Native Linux and vehicle testing are pending. See [Linux setup](linux/README.txt) for USB permissions.
 
-## ▶ Promo
+![Windows dashboard](assets/windows-v2.png)
 
+### Connect and install
 
-![Changan App Installer — 20 second promo](assets/promo-preview.gif)
+1. Park the vehicle, enable USB debugging and use a data cable. Approve the computer on the head unit.
+2. Refresh, select the device and connect. Check the model on the dashboard.
+3. Add trusted APKs and choose standard or streaming installation. Use signing only if required. The bundled compatibility key is publicly distributed and cannot establish publisher identity.
+4. Use Apps to launch, inspect or export packages. Clearing app data removes its local settings and files.
 
----
+**AZ** — Arxivi tam açın. USB sazlamasına icazə verin, cihazı seçib qoşulun və APK fayllarını əlavə edin.
 
-## What it is
+**RU** — Распакуйте архив целиком. Разрешите отладку по USB, выберите устройство, подключитесь и добавьте APK.
 
-A single-file Windows utility for **Changan** head units. It installs
-APKs over USB ADB, re-signs them in-app with the Changan vendor certificate so the head unit
-accepts them, and gives you a real view of everything already installed on the unit.
+![Linux preview](assets/linux-v2.png)
 
-No Java, no Android SDK, no `apksigner`, no installer. One executable, the bundled `adb`, and the
-vendor certificate — nothing else to set up.
+### Build from source
 
-## Features
+**Windows** — run `src\build.bat` with .NET Framework 4.8 installed. For USB support copy the tools directory from the Windows release into the repository root.
 
-- **Batch APK installation** — queue several APKs in one go and install them in order, with a live
-  terminal log for every step.
-- **Changan system certificate signing** — re-signs APKs in-app with `cert.jks` using **APK Signature
-  Scheme v2**, implemented in pure C#. No Java runtime required.
-- **Wireless or USB ADB connection** — pick the device from the list, connect, and the app handles the
-  head unit's ADB password prompt.
-- **Automatic permissions (`-g`)** — grant all runtime permissions during install, so apps don't ask
-  for them one by one on the unit.
-- **Reinstall / update (`-r`)** — update an existing app in place, keeping its data.
-- **Light &amp; dark themes** — the full Ember / Ash interface in both, with per-monitor DPI support so
-  text stays sharp on 100 % – 200 % displays.
-- **Built-in installation terminal** — every `adb` step printed as it happens, with one-click copy.
-- **Installed apps browser** — real application names read from each `base.apk`, live search, sorting,
-  launch, force stop, clear data and APK export.
-- **Maintenance tools** — screenshot, Android settings, reboot and cache trim on the unit.
-- **AZ · RU · EN interface** — Azerbaijani, Russian and English.
+**Linux** — with the .NET 8 SDK, run from the repository root
 
-## Screenshots
+~~~sh
+cd linux
+dotnet publish -c Release -r linux-x64 --self-contained true -o portable -p:DebugType=None -p:DebugSymbols=false
+node package.cjs
+~~~
 
-| Dark | Light |
-|:---:|:---:|
-| <img src="assets/screenshot-dark.png" alt="Dark theme"> | <img src="assets/screenshot-light.png" alt="Light theme"> |
+For APK signing and release packaging, copy cert.jks from the official ZIP to the repository root before building. Keep it out of Git. The packaging script requires Node.js 18 or newer.
 
-## Download &amp; installation
+### License
 
-1. Open the **[Releases](https://github.com/mintess-jpg/Changan-App-Installer/releases)** page.
-2. Download **`Changan-App-Installer-v1.0.2.zip`**.
-3. **Extract the whole archive** — `tools\`, `fonts\`, `cert.jks` and the executable must stay in the
-   same folder.
-4. Run **`Changan App Installer.exe`**. Nothing is installed system-wide; settings are written to
-   `app_settings.json` next to the executable.
-
-## Usage
-
-1. On the head unit: enable **USB debugging** (Settings → About → tap build number 7×, then Developer
-   options → USB debugging) and connect the USB data cable.
-2. In the app: press **Refresh**, select your unit, then **Connect**. If the unit asks for the ADB
-   password, the app sends it automatically.
-3. **APK Quraşdır** tab — add one or more APKs, choose the options, press **APK-ları Quraşdır** and
-   follow the terminal.
-4. **APK İmzala** tab — drop an APK to re-sign it with the vendor certificate. The signed file is
-   written next to the original as `<name>_signed.apk`.
-5. **Tətbiqlər** tab — browse everything installed on the unit; right-click a row to launch, force
-   stop, clear data or export the APK.
-
-> Tip: `Ctrl+1…5` switches tabs, `Enter` starts an install, `Esc` clears the apps search.
-
-## Requirements
-
-- Windows 10 or Windows 11 (x64). .NET Framework 4.8 is built into Windows — no runtime to install.
-- A USB **data** cable (charge-only cables are the most common cause of "device not found").
-- USB debugging enabled on the head unit.
-
-## What's inside the archive
-
-```
-Changan App Installer.exe    the application
-tools\                       bundled adb 1.0.41 (required)
-fonts\                       Geist / Geist Mono (the app's typography)
-cert.jks                     Changan vendor certificate used for re-signing
-app.ico, logo.png            branding assets
-README.txt                   quick start (EN / AZ / RU)
-```
-
-**SHA-256** of `Changan-App-Installer-v1.0.2.zip`:
-
-```
-774e5477d06fcacb26bd597521187cd0f4f35687adfe3019062b313caaf893fb
-```
-
-## Azərbaycanca
-
-**Changan App Installer** — Changan avtomobil ekranları üçün Windows proqramıdır. USB (və ya simsiz ADB) vasitəsilə APK quraşdırır, tətbiqləri Changan vendor
-sertifikatı ilə yenidən imzalayır (APK Signature Scheme v2, Java tələb etmir), ekranda quraşdırılmış
-bütün tətbiqləri real adları ilə göstərir və texniki xidmət alətləri (ekran şəkli, Android
-tənzimləmələri, yenidən başlatma, keş təmizləmə) təqdim edir. Proqram quraşdırma tələb etmir — arxivi
-açıb `Changan App Installer.exe` faylını işə salmaq kifayətdir. İnterfeys Azərbaycan, Rus və İngilis
-dillərindədir; açıq və tünd mövzular mövcuddur.
-
-**Quraşdırma:** [Releases](https://github.com/mintess-jpg/Changan-App-Installer/releases)
-səhifəsindən ZIP faylını endirin → arxivi tam açın → `Changan App Installer.exe`-ni işə salın →
-avtomobil ekranında USB debugging-i aktiv edin və USB kabel ilə qoşulun.
-
-## License
-
-**Proprietary — closed source. All rights reserved. Distributed as compiled binary only.**
-
-This repository contains documentation, preview media and compiled release artifacts. No source code
-is published or licensed. Redistribution of the unmodified release archive is permitted for personal
-use; reverse engineering, decompilation, modification and re-upload of modified builds are not.
-
-<div align="center">
-<sub><b>by 735</b> · <a href="https://t.me/changan_club_101">t.me/changan_club_101</a></sub>
-</div>
+Copyright 735. The application code is licensed under [GPL-3.0-only](LICENSE), without warranty. Geist fonts use the [OFL](fonts/OFL.txt). Third-party dependencies, vehicle imagery and trademarks retain their respective rights. See [vehicle sources](references/vehicle-sources.txt).

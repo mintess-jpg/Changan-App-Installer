@@ -1,0 +1,35 @@
+0  Qiyuan A05  https://global-img.bitauto.com/usercenter/car/20250430/389/w660_yichecar_601959638978842.png
+1  UNI-V  https://global-img.bitauto.com/usercenter/car/20250430/922/w660_yichecar_601959492252077.png
+2  CS55 Plus  https://global-img.bitauto.com/usercenter/car/20250430/985/w660_yichecar_601970398520309.png
+3  Nevo A06  https://ino.auto.itc.cn/q_mini/transparent-logo/7251/38e2980c0ce2b2523b85f44f199e396e.png
+4  Nevo A07  https://global-img.bitauto.com/usercenter/car/20250430/823/w660_yichecar_601959682391284.png
+5  Nevo Q05  https://global-img.bitauto.com/usercenter/car/20250430/166/w660_yichecar_601971016634116.png
+6  Nevo Q06  https://img3.bitautoimg.com/autoalbum/files/20260409/181/202604097014574209618157345_13828802_22.jpg
+7  Nevo Q07  https://global-img.bitauto.com/usercenter/car/20250708/81/w660_yichecar_196725408102689.png
+8  Nevo E07  https://global-img.bitauto.com/usercenter/car/20250430/770/w660_yichecar_601970977092162.png
+9  UNI-T  https://global-img.bitauto.com/usercenter/car/20250430/113/w660_yichecar_601970611353092.png
+10  UNI-K  https://global-img.bitauto.com/usercenter/car/20250430/722/w660_yichecar_601970572271592.png
+11  UNI-Z  https://global-img.bitauto.com/usercenter/car/20250430/530/w660_yichecar_601970653002279.png
+12  CS35 Plus  https://global-img.bitauto.com/usercenter/car/20250430/670/w660_yichecar_601970367022203.png
+13  CS75 Plus  https://global-img.bitauto.com/usercenter/car/20250430/743/w660_yichecar_601970474336804.png
+14  CS95  https://global-img.bitauto.com/usercenter/car/20250430/400/w660_yichecar_601970540029398.png
+15  Alsvin  https://global-img.bitauto.com/usercenter/car/20240801/640/w660_yichecar_251182464098478.png
+16  Eado Plus  https://global-img.bitauto.com/usercenter/car/20250918/581/w660_yichecar_818509558104538.png
+17  Lamore  https://global-img.bitauto.com/usercenter/car/20250430/386/w660_yichecar_601959438671271.png
+18  Lumin  https://global-img.bitauto.com/usercenter/car/20250430/500/w660_yichecar_601959550055565.png
+19  Hunter  https://global-img.bitauto.com/usercenter/car/20250114/24/w660_yichecar_682037602405559.png
+20  CS85  https://global-img.bitauto.com/usercenter/car/20250430/99/w660_yichecar_601970509901689.png
+21  X5 Plus  https://global-img.bitauto.com/usercenter/car/20250430/925/w660_yichecar_601970692517159.png
+22  X7 Plus  https://global-img.bitauto.com/usercenter/car/20250430/233/w660_yichecar_601970723382284.png
+23  CS15  https://global-img.bitauto.com/usercenter/car/20241118/864/w0_yichecar_190242486424168.png
+24  Deepal G318  https://global-img.bitauto.com/usercenter/car/20250430/191/w660_yichecar_601968519176002.png
+25  Deepal S09  https://global-img.bitauto.com/usercenter/car/20250701/773/w660_yichecar_135401377301441.png
+26  Deepal S07  https://global-img.bitauto.com/usercenter/car/20250430/949/w660_yichecar_601968594936032.png
+27  Deepal S05  https://global-img.bitauto.com/usercenter/car/20250430/592/w660_yichecar_601968559268586.png
+28  CS75 Pro  https://www.avtogermes.ru/images/generations/preview/changan-cs75-pro-i.00a9fb6cba78614cfdf60f4304970584.png
+29  Eado Max  https://changan.az/wp-content/uploads/6-1-eadomax.webp
+30  Deepal L07  https://global-img.bitauto.com/usercenter/car/20250430/620/w660_yichecar_601958362047899.png
+31  Deepal SL03  https://global-img.bitauto.com/usercenter/car/20250430/983/w660_yichecar_601958398394129.png
+32  CS35 Max  https://changandominicana.com.do/media/widgetkit/CS35_MAX_BLANCA_76ee752b1e5e1ed051c8936e9883af31-893f28a8b662c3b418e6d29d96382284.png
+33  F70  https://global-img.bitauto.com/usercenter/car/20250430/357/w660_yichecar_601973435707826.png
+34  UNI-S  https://global-img.bitauto.com/usercenter/car/20261104/284/w660_yichecar_376335628437214.png

@@ -1,0 +1,20 @@
+using System;
+using System.IO;
+class Mock {
+ static int Main(string[] args) {
+ string a=string.Join(" ",args);
+ if(a=="devices"){Console.WriteLine("List of devices attached\nTEST\tdevice");return 0;}
+ if(a.Contains("echo probe")){Console.WriteLine("probe\n"+File.ReadAllText("vehicle.test")+"\n11");return 0;}
+ if(a=="slow"){System.Threading.Thread.Sleep(7000);return 1;}
+ if(!a.StartsWith("-s TEST "))return 2;
+ if(a.Contains("exec-out")){
+ if(!a.Contains("install -r -S 65547"))return 3;
+ using(var m=new MemoryStream()){Console.OpenStandardInput().CopyTo(m);if(m.Length!=65547)return 4;
+ for(int i=0;i<m.Length;i++)if(m.GetBuffer()[i]!=(byte)i)return 5;}
+ }else if(a.Contains("push ")){
+ if(!File.Exists("retry.test")||File.ReadAllText("retry.test")=="0"){File.WriteAllText("retry.test","1");Console.Error.Write("write failed");return 1;}
+ }else if(!a.Contains("wait-for-device")&&!a.Contains("setprop vecentek.model 1; pm install -r "))return 6;
+ Console.WriteLine("Success"); return 0;
+ }
+}
+

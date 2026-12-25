@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Changan App Installer
+Comment=Changan / Qiyuan USB APK installer by 735
+Exec=/opt/changan735/Changan735
+Icon=/opt/changan735/logo.png
+Terminal=false
+Categories=Utility;
+StartupWMClass=Changan735

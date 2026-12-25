@@ -10,7 +10,7 @@ namespace ChanganApp
     /// Reads the human readable application label out of an APK file.
     /// Pure C#: no aapt, no Java. Falls back to null when the label cannot be resolved.
     /// </summary>
-    public static class ApkLabel
+    public static partial class ApkLabel
     {
         public static string TryRead(string apkPath)
         {
@@ -18,7 +18,8 @@ namespace ChanganApp
             {
                 using (var fs = new FileStream(apkPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
-                    var entries = ReadCentralDirectory(fs);
+                    long directory;
+                    var entries = ReadCentralDirectory(fs,out directory);
                     if (entries == null) return null;
 
                     ZipEntry manifestEntry;
@@ -57,8 +58,9 @@ namespace ChanganApp
             public long LocalOffset;
         }
 
-        private static Dictionary<string, ZipEntry> ReadCentralDirectory(FileStream fs)
+        private static Dictionary<string, ZipEntry> ReadCentralDirectory(FileStream fs, out long directory)
         {
+            directory = 0;
             long length = fs.Length;
             int tailLen = (int)Math.Min(length, 0xFFFF + 22);
             byte[] tail = new byte[tailLen];
@@ -80,7 +82,8 @@ namespace ChanganApp
             long cdOffset = ReadU32(tail, eocd + 16);
             int count = ReadU16(tail, eocd + 10);
 
-            if (cdOffset <= 0 || cdOffset + cdSize > length) return null;
+            directory = cdOffset;
+            if (cdSize > 32*1024*1024 || cdOffset <= 0 || cdOffset + cdSize > length) return null;
 
             byte[] cd = new byte[cdSize];
             fs.Seek(cdOffset, SeekOrigin.Begin);
@@ -130,11 +133,18 @@ namespace ChanganApp
             if (entry.Method == 0) return compressed;
             if (entry.Method != 8) return null;
 
+            if (entry.UncompressedSize > 128*1024*1024) return null;
             using (var input = new MemoryStream(compressed))
             using (var inflater = new DeflateStream(input, CompressionMode.Decompress))
             using (var output = new MemoryStream(entry.UncompressedSize > 0 ? (int)entry.UncompressedSize : 1 << 16))
             {
-                inflater.CopyTo(output);
+                byte[] buffer = new byte[8192];
+                int got;
+                while ((got=inflater.Read(buffer,0,buffer.Length))>0)
+                {
+                    if (output.Length+got>entry.UncompressedSize) return null;
+                    output.Write(buffer,0,got);
+                }
                 return output.ToArray();
             }
         }

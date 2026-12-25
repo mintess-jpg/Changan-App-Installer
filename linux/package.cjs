@@ -1,7 +1,7 @@
 // Portable cross-host build with explicit POSIX permissions.
 const fs=require('fs'),z=require('zlib'),path=require('path')
 process.chdir(__dirname)
-const base='Changan735-linux-x64',out='dist/'
+const base='Changan735-linux-x64',out=process.env.CHANGAN_DIST_DIR||'dist/'
 fs.mkdirSync(out,{recursive:true})
 const now=Math.floor(Date.now()/1000)
 const oct=(x,n)=>x.toString(8).padStart(n-1,'0')+'\0'
@@ -28,7 +28,7 @@ function tree(dir,prefix=''){
  }
  return files
 }
-const files=tree('portable')
+const files=tree(process.env.CHANGAN_PUBLISH_DIR||'portable')
 for(const n of ['Changan735','Changan735.dll','cert.jks','logo.png','libcoreclr.so','libSkiaSharp.so','Avalonia.X11.dll','libHarfBuzzSharp.so','assets/A05.png'])if(!files.some(x=>x[0]===n))throw Error(n)
 for(const [n,b] of files)if(n==='Changan735'||n.endsWith('.so')){
  if(b.readUInt32BE(0)!==0x7f454c46||b.readUInt16LE(18)!==62)throw Error('Not x64 '+n)
@@ -46,6 +46,6 @@ function member(name,b){
  return Buffer.concat([Buffer.from(head),b,Buffer.from(b.length%2?'\n':'')])
 }
 const deb=Buffer.concat([Buffer.from('!<arch>\n'),member('debian-binary',Buffer.from('2.0\n')),member('control.tar.gz',control),member('data.tar.gz',data)])
-fs.writeFileSync(out+'changan735_2.1.0-1_amd64.deb',deb)
+fs.writeFileSync(out+'changan735_2.1.0-2_amd64.deb',deb)
 console.log('Linux x86-64 ELF validation OK, '+files.length+' entries')
 

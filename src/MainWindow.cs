@@ -791,10 +791,16 @@ namespace ChanganApp
             var glyph=MakeVectorPath(IconSign,BrushHex("Accent"),54,54);
             glyph.HorizontalAlignment=HorizontalAlignment.Center;
             stamp.Children.Add(glyph);
-            stamp.Children.Add(new TextBlock{Text="APK   /   v2", FontFamily=new FontFamily(Theme.MonoFont),
+            stamp.Children.Add(new TextBlock{Text="APK · v2", FontFamily=new FontFamily(Theme.MonoFont),
                 Foreground=BrushHex("TextSecondary"),HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,10,0,0)});
             infoGrid.Children.Add(stamp);
-            certTop.Orientation=Orientation.Vertical;
+            certTop.Orientation=Orientation.Horizontal;
+            certTop.VerticalAlignment=VerticalAlignment.Center;
+            _certLabelText.VerticalAlignment=VerticalAlignment.Center;
+            _certSourceText.VerticalAlignment=VerticalAlignment.Center;
+            _certSourceText.Margin=new Thickness(4,0,0,0);
+            certStack.Children.Insert(1,new TextBlock { Text="Changan Automobile · WTCL SCM",
+                FontSize=Theme.Type.Small,Foreground=BrushHex("TextSecondary"), Margin=new Thickness(0,4,0,8), TextWrapping=TextWrapping.Wrap });
             _certSourceText.TextWrapping=TextWrapping.Wrap;
             certStack.Margin=new Thickness(0,8,0,14);
             Grid.SetRow(certStack,1);Grid.SetColumn(_signStandaloneBtn,0);Grid.SetRow(_signStandaloneBtn,2);
@@ -1597,7 +1603,7 @@ namespace ChanganApp
         // lets the label take a second line instead.
         private const string CheckBoxLabelXaml = @"
 <DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
-    <TextBlock Text='{Binding}' TextWrapping='Wrap' MaxWidth='236' LineHeight='20'/>
+    <TextBlock Text='{Binding}' TextWrapping='Wrap' MaxWidth='236' VerticalAlignment='Center'/>
 </DataTemplate>";
 
         private CheckBox MakeCheckBox(bool isChecked)
@@ -1863,7 +1869,7 @@ namespace ChanganApp
             Title = T("AppTitle");
             _titleText.Text = T("AppTitle");
             _subtitleText.Text = T("AppSubtitle");
-            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3);
+            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β2";
 
             _tabTexts[0].Text = T("TabInstall");
             _tabTexts[1].Text = T("TabSigner");
@@ -1923,7 +1929,8 @@ namespace ChanganApp
             _signerBrowseBtn.Content = MakeButtonContent(IconSign, T("BrowseApk"), BrushHex("OnAccent"));
             _signerChangeBtn.Content = T("ChangeFiles");
             _certLabelText.Text = T("CertificateLabel");
-            _certSourceText.Text = T("CertSource");
+            _certSourceText.Text = "cert.jks";
+            _certSourceText.ToolTip=T("CertSource");
             _targetOutputHintText.Text = T("TargetOutputHint");
             _signStandaloneBtn.Content = MakeButtonContent(IconSign, T(_signing ? "SigningBtn" : "SignNowBtn"));
             _signerOutputHeader.Text = T("SignerOutputHeader");
@@ -2106,7 +2113,7 @@ namespace ChanganApp
             if (_signerOutputHeader != null) { _signerOutputHeader.FontFamily = mono; }
             if (_selectedFileSize != null) _selectedFileSize.FontFamily = mono;
             if (_signerSelectedFileSize != null) _signerSelectedFileSize.FontFamily = mono;
-            if (_certSourceText != null) _certSourceText.FontFamily = mono;
+            if (_certSourceText != null) { _certSourceText.FontFamily = mono; _certLabelText.FontFamily = mono; _certLabelText.FontSize = Theme.Type.Small; }
             if (_appsStatusText != null) _appsStatusText.FontFamily = mono;
 
             TextBlock[] eyebrows = { _appsHeaderText, _installOutputHeader, _signerOutputHeader,

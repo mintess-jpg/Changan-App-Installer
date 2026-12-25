@@ -301,6 +301,40 @@ namespace ChanganApp
             return grid;
         }
 
+        private void ShowInspector(string file)
+        {
+            if (_isInstalling) return;
+            var dlg = new Window {
+                Owner=this, Title=T("Inspector"), Width=580, Height=550, MinWidth=350, MinHeight=250,
+                WindowStartupLocation=WindowStartupLocation.CenterOwner, ShowInTaskbar=false,
+                Background=BrushHex("#131627"), Foreground=BrushHex("TextPrimary")
+            };
+            var panel=new DockPanel { Margin=new Thickness(18) };
+            var title=new TextBlock { Text=Path.GetFileName(file), FontFamily=new FontFamily(Theme.DisplayFont),
+                FontSize=Theme.Type.Display, FontWeight=FontWeights.Bold, Foreground=BrushHex("Accent"),
+                TextTrimming=TextTrimming.CharacterEllipsis, Margin=new Thickness(0,0,0,12) };
+            DockPanel.SetDock(title,Dock.Top);panel.Children.Add(title);
+            var close=MakeSecondaryButton(T("ApkClose"),14,6);
+            close.IsCancel=true;
+            close.HorizontalAlignment=HorizontalAlignment.Right;
+            close.Margin=new Thickness(0,12,0,0);
+            DockPanel.SetDock(close,Dock.Bottom);panel.Children.Add(close);
+            var text=new TextBox { IsReadOnly=true, Text="…", AcceptsReturn=true, TextWrapping=TextWrapping.Wrap,
+                FontFamily=new FontFamily(Theme.MonoFont), FontSize=Theme.Type.Body,
+                Background=BrushHex("#131627"), Foreground=BrushHex("TextPrimary"),
+                Padding=new Thickness(10), VerticalContentAlignment=VerticalAlignment.Top,
+                VerticalScrollBarVisibility=ScrollBarVisibility.Auto };
+            panel.Children.Add(text);
+            dlg.Content=panel;
+            dlg.Loaded+=async (s,e)=>{
+                try {
+                    var info=await System.Threading.Tasks.Task.Run(()=>ApkLabel.Inspect(file));
+                    title.Text=info.Label;
+                    text.Text=info.Report(T);
+                } catch(Exception) { text.Text=T("ApkInvalid"); }
+            };
+            dlg.ShowDialog();
+        }
         private void DrawQueue()
         {
             _queueRows.Children.Clear();
@@ -312,6 +346,11 @@ namespace ChanganApp
                 remove.ToolTip=T("RemoveFile");
                 remove.Click+=(s,e)=> { if (!_isInstalling) { _selectedApkPaths.Remove(file); RefreshSelectedFilesUi(); } };
                 DockPanel.SetDock(remove,Dock.Right); row.Children.Add(remove);
+                var inspect=MakeSecondaryButton(T("Inspect"),10,2);
+                inspect.ToolTip=T("Inspector");
+                inspect.Margin=new Thickness(0,0,6,0);
+                inspect.Click+=(s,e)=>ShowInspector(file);
+                DockPanel.SetDock(inspect,Dock.Right);row.Children.Add(inspect);
                 var size=Caption("Queue"); size.Foreground=BrushHex("TextSecondary");
                 size.Margin=new Thickness(10,0,12,0);
                 size.Text=(new FileInfo(file).Length/1048576.0).ToString("0.##")+" MB";

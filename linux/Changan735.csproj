@@ -3,7 +3,7 @@
 <TargetFramework>net8.0</TargetFramework>
 <OutputType>Exe</OutputType>
 <AssemblyName>Changan735</AssemblyName>
-<RuntimeFrameworkVersion Condition="'$(RuntimeIdentifier)'=='linux-x64'">8.0.34</RuntimeFrameworkVersion><Version>2.1.0</Version>
+<RuntimeFrameworkVersion Condition="'$(RuntimeIdentifier)'=='linux-x64'">8.0.34</RuntimeFrameworkVersion><Version>2.1.0-beta.2</Version>
 <EnableDefaultItems>false</EnableDefaultItems>
 <LangVersion>5</LangVersion>
 <RuntimeIdentifiers>linux-x64;win-x64</RuntimeIdentifiers>
@@ -12,7 +12,7 @@
 <ItemGroup>
 <PackageReference Include="Avalonia.Desktop" Version="11.3.9" />
 <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.9" />
-<Compile Include="*.cs;../src/InAppApkSigner.cs;../src/Localization.cs;../src/AppCatalog.cs;../src/ApkLabel.cs;../src/DeviceProfile.cs" />
+<Compile Include="*.cs;../src/InAppApkSigner.cs;../src/Localization.cs;../src/AppCatalog.cs;../src/ApkLabel.cs;../src/ApkInspector.cs;../src/DeviceProfile.cs" />
 <Content Include="../cert.jks" Condition="Exists('../cert.jks')" CopyToOutputDirectory="PreserveNewest" />
 <Content Include="../logo.png" CopyToOutputDirectory="PreserveNewest" />
 <AvaloniaResource Include="../fonts/*.ttf" Link="fonts/%(Filename)%(Extension)" />

@@ -19,6 +19,23 @@ class Smoke {
  if(app.Resources.MergedDictionaries.Count==0)throw new Exception("styles");
  w=new MainWindow();
  Field("_adbExe").SetValue(w,Path.GetFullPath("Mock.exe"));
+ string inspectPath=Environment.GetEnvironmentVariable("CHANGAN_INSPECT_SAMPLE");
+ if(!string.IsNullOrEmpty(inspectPath)){
+  w.ShowInTaskbar=false;w.Opacity=0;w.Show();
+  string result=null;int ticks=0;
+  var poll=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
+  poll.Tick+=(s,e)=>{
+   if(w.OwnedWindows.Count==0)return;
+   var window=w.OwnedWindows[0];
+   var body=(DockPanel)window.Content;
+   var box=(TextBox)body.Children[2];
+   if(box.Text=="…" && ++ticks<100)return;
+   result=box.Text;poll.Stop();window.Close();
+  };
+  poll.Start();Call("ShowInspector",inspectPath);
+  if(result==null||!result.Contains("org.localsend.localsend_app")||!result.Contains("SHA-256"))throw new Exception("Inspector dialog");
+  return 0;
+ }
  foreach(string theme in new[]{"dark","light"}){
  Theme.Apply(theme); DarkTheme.ResetStyles(); DarkTheme.ReapplyTo(app);
  if(app.Resources.MergedDictionaries.Count==0)throw new Exception("styles");
@@ -27,7 +44,7 @@ class Smoke {
  ((AppSettings)Field("_settings").GetValue(w)).Language=l;
  Call("ApplyLocalization");
  var dlg=new SignPromptDialog("sample.apk",l);dlg.Measure(new Size(520,700));dlg.Arrange(new Rect(dlg.DesiredSize)); if(l=="az" && theme=="dark") Render(dlg.Content as FrameworkElement,"dialog.png");
- for(int i=0;i<5;i++){Call("SwitchTab",i);var panel=(FrameworkElement)w.Content; panel.Measure(new Size(880,640));panel.Arrange(new Rect(0,0,880,640));panel.UpdateLayout();if(l=="az"&&theme=="dark")Render(panel,"tab"+i+".png");if(l=="az" && i==0) Render(panel,theme+".png"); if(l=="az"&&i==4){Call("SelectSettingsPage",true);Render(panel,theme+"-settings.png");}}
+ for(int i=0;i<5;i++){Call("SwitchTab",i);var panel=(FrameworkElement)w.Content; panel.Measure(new Size(880,640));panel.Arrange(new Rect(0,0,880,640));panel.UpdateLayout();if(i<2)Render(panel,"ui-"+theme+"-"+l+i+".png");if(l=="az"&&theme=="dark")Render(panel,"tab"+i+".png");if(l=="az" && i==0) Render(panel,theme+".png"); if(l=="az"&&i==4){Call("SelectSettingsPage",true);Render(panel,theme+"-settings.png");}}
  Console.WriteLine(theme+" "+l+" OK");
  }}
  var prefs=(AppSettings)Field("_settings").GetValue(w);prefs.Language="az";prefs.Theme="dark";Call("ApplyThemeChange");Call("StartIntro");if(Field("_intro").GetValue(w)!=null){var loop=new DispatcherFrame();var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1500)};timer.Tick+=(s,e)=>{timer.Stop();loop.Continue=false;};timer.Start();Dispatcher.PushFrame(loop); Render((FrameworkElement)w.Content,"intro.png");var finish=new DispatcherFrame();var endTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(1300)};endTimer.Tick+=(s,e)=>{endTimer.Stop();finish.Continue=false;};endTimer.Start();Dispatcher.PushFrame(finish);if(Field("_intro").GetValue(w)!=null)throw new Exception("intro still visible");Console.WriteLine("Intro OK");}

@@ -22,6 +22,8 @@ class Checks{
         Device.Sign(args[2],"signed.apk");
         Console.WriteLine("Signed: "+Path.GetFullPath("signed.apk"));
         if(ApkLabel.TryRead("signed.apk")!="Settings")return 2;
+        var info=ApkLabel.Inspect("signed.apk");
+        if(info.Certificates.Count!=1 || !info.Schemes.Contains("v2") || info.Package!="ru.hackchan.settings") return 4;
         Console.WriteLine("APK label PASS");
         return 0;
     }

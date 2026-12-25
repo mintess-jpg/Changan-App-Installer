@@ -154,7 +154,7 @@ namespace ChanganApp
             layout=new Grid{RowDefinitions=new RowDefinitions("Auto,Auto,*,145"),ColumnDefinitions=new ColumnDefinitions("300,*"),Margin=new Thickness(18),IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(0,0,0,15)};
             brand.Children.Add(new Border{Width=32,Height=32,Background=accent,OpacityMask=new ImageBrush(Picture("logo.png"))});
-            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(Label("735",24,accent,true));brand.Children.Add(Label("LINUX   /   2.1.0",11,muted));
+            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(Label("735",24,accent,true));brand.Children.Add(Label("LINUX   /   2.1.0 β2",11,muted));
             Put(layout,brand,0,0,2);
             var menu=new WrapPanel{Margin=new Thickness(0,0,0,8)};
             for(int i=0;i<tabs.Length;i++){
@@ -221,12 +221,45 @@ namespace ChanganApp
                 FileTypeFilter=new[]{new FilePickerFileType("APK"){Patterns=new[]{"*.apk","*.APK"}}}});
             return items.Select(f=>f.TryGetLocalPath()).Where(File.Exists).ToArray();
         }
+        async Task InspectFile(string path){
+            var dlg=new Window{Title=T("Inspector"),Width=580,Height=550,MinWidth=350,MinHeight=250,
+                Background=bg,Foreground=ink,RequestedThemeVariant=RequestedThemeVariant,
+                WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            var title=Label(Path.GetFileName(path),17,accent,true);
+            title.MaxHeight=48;
+            var text=new TextBox{IsReadOnly=true,Text="…",AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,
+                Background=bg,Foreground=ink,FontSize=14,Padding=new Thickness(12)};
+            ScrollViewer.SetVerticalScrollBarVisibility(text,Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
+            var close=new Button{Content=T("ApkClose"),IsCancel=true,HorizontalAlignment=HorizontalAlignment.Right};
+            close.Click+=(s,e)=>dlg.Close();
+            var grid=new Grid{RowDefinitions=new RowDefinitions("Auto,*,Auto"),RowSpacing=12};
+            Put(grid,title,0);Put(grid,text,1);Put(grid,close,2);
+            dlg.Content=Card(grid);
+            dlg.Opened+=async(s,e)=>{
+                try{
+                    var info=await Task.Run(()=>ApkLabel.Inspect(path));
+                    title.Text=info.Label;
+                    text.Text=info.Report(T);
+                }catch(Exception){text.Text=T("ApkInvalid");}
+            };
+            #if DEBUG
+            if(Environment.GetEnvironmentVariable("CHANGAN_INSPECT_SAMPLE")==path){
+                var opened=dlg.ShowDialog(this);
+                for(int i=0;i<100 && text.Text=="…";i++)await Task.Delay(100);
+                dlg.Close();await opened;
+                if(!text.Text.Contains("org.localsend.localsend_app")||!text.Text.Contains("SHA-256"))throw new Exception("Inspector dialog");
+                return;
+            }
+#endif
+            await dlg.ShowDialog(this);
+        }
         Control InstallView(){
             var files=Stack();
             foreach(var path in queue){
-                var line=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto")};
+                var line=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto,Auto")};
                 Put(line,Label(Path.GetFileName(path)),0);
-                Put(line,Click("×",()=>{queue.Remove(path);Draw();}),0,1);files.Children.Add(line);
+                Put(line,Btn(T("Inspect"),()=>InspectFile(path)),0,1);
+                Put(line,Click("×",()=>{queue.Remove(path);Draw();}),0,2);files.Children.Add(line);
             }
             var install=Btn(T("InstallBtn"),Install,true);install.IsEnabled=dev.Serial!=null && queue.Count!=0;
             install.HorizontalAlignment=HorizontalAlignment.Stretch;
@@ -431,6 +464,10 @@ namespace ChanganApp
         }
         public async Task Smoke(){
             await Intro();
+#if DEBUG
+            string sample=Environment.GetEnvironmentVariable("CHANGAN_INSPECT_SAMPLE");
+            if(!string.IsNullOrEmpty(sample)){Add(new[]{sample});await InspectFile(sample);}
+#endif
             foreach(var language in new[]{"az","ru","en"}){
                 config.Lang=language;
                 for(tab=0;tab<5;tab++){Draw();await Task.Delay(90);layout.UpdateLayout();

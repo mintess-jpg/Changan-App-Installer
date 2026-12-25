@@ -165,7 +165,8 @@ namespace ChanganApp
                                 VerticalAlignment='Center'
                                 SnapsToDevicePixels='True'>
                             <Path x:Name='chkMark'
-                                  Data='M 3 8 L 6.5 11.5 L 13 4.5'
+                                  Width='14' Height='14' Stretch='None'
+                                  Data='M 2.5 7 L 5.5 10 L 11.5 4'
                                   Stroke='#FFFFFF'
                                   StrokeThickness='2'
                                   StrokeStartLineCap='Round'

@@ -1,4 +1,8 @@
-735   /   Changan App Installer   /   Linux x86-64   /   2.1.0 preview
+735   /   Changan App Installer   /   Linux x86-64   /   2.1.0 Beta 2
+
+AZ  APK əlavə edin və faylın yanındakı Yoxla düyməsinə basın.
+EN  Add an APK and click Inspect next to the file.
+RU  Добавьте APK и нажмите Проверить рядом с файлом.
 
 AZ  Arxivi açın və ./start.sh faylını işə salın. USB üçün sistemdə adb olmalıdır.
     Cihaz görünmürsə, USB sazlamasını, icazələri və adb devices nəticəsini yoxlayın.
@@ -8,7 +12,7 @@ RU  Распакуйте архив и запустите ./start.sh без sudo
 
 Linux Mint, Ubuntu, Kubuntu, Xubuntu, Debian, Kali
     sudo apt install adb
-    Or install the local package with sudo apt install ./changan735_2.1.0-1_amd64.deb
+    Or install the local package with sudo apt install ./changan735_2.1.0-2_amd64.deb
 Fedora
     sudo dnf install android-tools
 CachyOS / Arch

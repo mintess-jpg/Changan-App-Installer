@@ -121,6 +121,7 @@ namespace ChanganApp
         private string _appsSortTag = "name";
         private System.Windows.Threading.DispatcherTimer _appsFilterTimer;
         private bool _appsLoading;
+        private int _labelJob;
         private Dictionary<string, string> _labelCache = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly HashSet<string> _labelMisses = new HashSet<string>(StringComparer.Ordinal);
         private bool _labelCacheDirty;
@@ -281,11 +282,13 @@ namespace ChanganApp
             UpdateDiagnostics();
 
             Loaded += (s,e)=>StartIntro();
+            Loaded += async (s,e)=>await StartupUpdates();
             Loaded += async (s, e) => await RefreshDevicesAsync();
             // Templates (list rows, combo items) are realised after layout; normalise them too.
             Loaded += (s, e) => StyleTypography();
             Closing += (s, e) =>
             {
+                if(starting){e.Cancel=true;return;}
                 SaveLabelCacheIfDirty();
                 if (_appsFilterTimer != null) _appsFilterTimer.Stop();
             };
@@ -1363,6 +1366,7 @@ namespace ChanganApp
             genCard.Child = genStack;
             stack.Children.Add(genCard);
 
+            stack.Children.Add(UpdateControls());
             // Diagnostics Card
             var diagCard = new Border
             {
@@ -1819,6 +1823,8 @@ namespace ChanganApp
             if (idx == 4) UpdateDiagnostics();
             if (!_isInstalling && idx == 2 && _appsAll.Count == 0 && !_appsLoading && !string.IsNullOrEmpty(_selectedSerial))
                 await LoadAppsAsync();
+            else if(idx==2 && !_appsLoading && !_isInstalling && _selectedSerial!=null)
+                await ResolveAppNamesAsync(_appsAll);
         }
 
         private static void AnimateTabIn(UIElement panel)
@@ -1869,7 +1875,7 @@ namespace ChanganApp
             Title = T("AppTitle");
             _titleText.Text = T("AppTitle");
             _subtitleText.Text = T("AppSubtitle");
-            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β2";
+            _badgeText.Text = "v"+typeof(MainWindow).Assembly.GetName().Version.ToString(3)+" β4";
 
             _tabTexts[0].Text = T("TabInstall");
             _tabTexts[1].Text = T("TabSigner");
@@ -1984,6 +1990,7 @@ namespace ChanganApp
             _resetSettingsBtn.Content = T("ResetSettingsBtn");
             _clearLogsBtn.Content = T("ClearLogsBtn");
 
+            UpdateText();
             _diagnosticsHeader.Text = T("DiagnosticsHeader");
             _guideHeader.Text = T("GuideHeader");
             _guideBody.Text = T("GuideBody");
@@ -2270,7 +2277,9 @@ namespace ChanganApp
                     args.StartsWith("pull ") || args.Contains("pm install") ? 180000 : 15000;
             string full = withSerial ? "-s \"" + serial + "\" " + args : args;
             string password = sendPasswordIfNeeded ? (_settings.AdbPassword ?? "adb36987") + "\n" : null;
-            return RunProcess(_adbExe, full, password, timeout, apk, capture);
+            System.Threading.Interlocked.Increment(ref Updates.Active);
+            try{return RunProcess(_adbExe, full, password, timeout, apk, capture);}
+            finally{System.Threading.Interlocked.Decrement(ref Updates.Active);}
         }
 
         private bool _isInstalling;
@@ -2600,6 +2609,21 @@ namespace ChanganApp
             }));
         }
 
+        private Task<Compatibility> CheckPackage(ApkInfo info,string serial)
+        {
+            var device=string.IsNullOrEmpty(serial)?null:_profile;
+            return Compatibility.Check(info,device,T,
+                command=>Task.Run(()=>{
+                    var r=RunAdb("shell \""+command+"\"",true,_needsPassword,serial,6000);
+                    if(r.Item1!=0)throw new IOException();
+                    return r.Item2;
+                }),
+                (remote,local)=>Task.Run(()=>{
+                    if(RunAdb("pull \""+remote+"\" \""+local+"\"",true,false,serial,15000).Item1!=0)
+                        throw new IOException();
+                }));
+        }
+
         private async Task OnInstallApkAsync()
         {
             if (_isInstalling || _connecting || _selectedApkPaths.Count == 0 || string.IsNullOrEmpty(_selectedSerial)) return;
@@ -2671,6 +2695,24 @@ namespace ChanganApp
                             failCount++;
                             continue;
                         }
+                    }
+
+                    try
+                    {
+                        var info=await Task.Run(()=>ApkLabel.Inspect(apkToPush,false));
+                        var fit=await CheckPackage(info,serial);
+                        if(serial!=_selectedSerial){failCount+=queue.Count-i;break;}
+                        string details=fit.Report(T);
+                        AppendInstallLog(T(fit.Blocked?"TagError":"TagInfo"),name+" · "+details);
+                        if(fit.Blocked || (fit.Warning && MessageBox.Show(this,name+"\n"+details+"\n\n"+T("FitProceed"),
+                            T("FitWarn"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes))
+                        { failCount++; continue; }
+                    }
+                    catch(Exception ex)
+                    {
+                        if(ex is OutOfMemoryException)throw;
+                        AppendInstallLog(T("TagError"),name+" · "+T("ApkInvalid"));
+                        failCount++;continue;
                     }
 
                     string remoteName = "changan_pkg_" + Guid.NewGuid().ToString("N") + ".apk";
@@ -2865,6 +2907,8 @@ namespace ChanganApp
                 return;
             }
 
+            string appsSerial=_selectedSerial;
+            _labelJob++;
             _appsLoading = true;
             _appsRefreshBtn.IsEnabled = false;
             _appsStatusText.Text = T("AppsLoading");
@@ -2876,7 +2920,8 @@ namespace ChanganApp
             Tuple<int, string, string> res;
             try
             {
-                res = await Task.Run(() => RunAdb(args, true, true));
+                res = await Task.Run(() => RunAdb(args, true, true, appsSerial));
+                if(appsSerial!=_selectedSerial){_appsLoading=false;_appsRefreshBtn.IsEnabled=true;return;}
             }
             catch (Exception ex)
             {
@@ -2908,6 +2953,8 @@ namespace ChanganApp
         private async Task ResolveAppNamesAsync(List<InstalledApp> apps)
         {
             var pending = new List<InstalledApp>();
+            int job=++_labelJob;
+            string targetSerial=_selectedSerial;
             foreach (var app in apps)
             {
                 if (string.IsNullOrEmpty(app.ApkPath)) continue;
@@ -2918,11 +2965,12 @@ namespace ChanganApp
 
             string tmpDir = Path.Combine(Path.GetTempPath(), "changan-names");
             try { Directory.CreateDirectory(tmpDir); } catch { }
-            string localApk = Path.Combine(tmpDir, "probe.apk");
+            string localApk = Path.Combine(tmpDir, Guid.NewGuid().ToString("N")+".apk");
 
             int done = 0;
             foreach (var app in pending)
             {
+                if(job!=_labelJob || _currentTabIndex!=2 || _isInstalling || targetSerial!=_selectedSerial){SaveLabelCacheIfDirty();return;}
                 done++;
                 _appsStatusText.Text = string.Format(T("AppsReadingNames"), done, pending.Count);
 
@@ -2931,7 +2979,7 @@ namespace ChanganApp
                     try
                     {
                         try { File.Delete(localApk); } catch { }
-                        var pull = RunAdb(string.Format("pull \"{0}\" \"{1}\"", app.ApkPath, localApk), true, false);
+                        var pull = RunAdb(string.Format("pull \"{0}\" \"{1}\"", app.ApkPath, localApk), true, false, targetSerial);
                         if (pull.Item1 != 0 || !File.Exists(localApk)) return null;
                         return ApkLabel.TryRead(localApk);
                     }
@@ -2940,6 +2988,7 @@ namespace ChanganApp
 
                 try { File.Delete(localApk); } catch { }
 
+                if(job!=_labelJob || targetSerial!=_selectedSerial)return;
                 if (!string.IsNullOrEmpty(label))
                 {
                     app.Name = label;

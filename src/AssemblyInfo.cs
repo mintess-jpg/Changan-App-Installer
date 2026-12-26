@@ -1,6 +1,6 @@
 using System.Reflection;
 
-[assembly: AssemblyInformationalVersion("2.1.0-beta.2")]
+[assembly: AssemblyInformationalVersion("2.1.0-beta.4")]
 [assembly: AssemblyTitle("Changan App Installer")]
 [assembly: AssemblyDescription("APK signer and installer for Changan / Qiyuan head units")]
 [assembly: AssemblyProduct("Changan App Installer")]

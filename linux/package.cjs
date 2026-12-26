@@ -46,6 +46,6 @@ function member(name,b){
  return Buffer.concat([Buffer.from(head),b,Buffer.from(b.length%2?'\n':'')])
 }
 const deb=Buffer.concat([Buffer.from('!<arch>\n'),member('debian-binary',Buffer.from('2.0\n')),member('control.tar.gz',control),member('data.tar.gz',data)])
-fs.writeFileSync(out+'changan735_2.1.0-2+usb1_amd64.deb',deb)
+fs.writeFileSync(out+'changan735_2.1.0-4_amd64.deb',deb)
 console.log('Linux x86-64 ELF validation OK, '+files.length+' entries')
 

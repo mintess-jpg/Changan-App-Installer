@@ -105,11 +105,13 @@ class Smoke {
  Console.WriteLine("timeout OK");
  Field("_selectedSerial").SetValue(w,"TEST");
  ((CheckBox)Field("_optGrantPerms").GetValue(w)).IsChecked=false;
- var bytes=new byte[65547];for(int i=0;i<bytes.Length;i++)bytes[i]=(byte)i;
+ var bytes=File.ReadAllBytes(Environment.GetEnvironmentVariable("CHANGAN_TRANSFER_SAMPLE"));
  File.WriteAllBytes("sample.test",bytes);
  ((List<string>)Field("_selectedApkPaths").GetValue(w)).Add(Path.GetFullPath("sample.test"));
  SynchronizationContextSetup();
- foreach(int mode in new[]{4,2}){
+ Field("_jksPath").SetValue(w,Path.GetFullPath("../cert.jks"));
+ foreach(int mode in new[]{4,2,3,1}){
+ Environment.SetEnvironmentVariable("CHANGAN_TEST_SIGNED",mode==3?"yes":null);
  ((AppSettings)Field("_settings").GetValue(w)).SigningMode=(InstallSigningMode)mode;
  ((ComboBox)Field("_quickMode").GetValue(w)).SelectedIndex=mode;
  var task=(Task)Call("OnInstallApkAsync");

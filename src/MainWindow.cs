@@ -2223,8 +2223,24 @@ namespace ChanganApp
 
         // ============================================================ ADB & PROCESS
 
+        private static async Task<string> ReadProbeAsync(StreamReader reader, Action answer)
+        {
+            if (answer == null) return await reader.ReadToEndAsync();
+            var text = new StringBuilder();
+            var buffer = new char[512];
+            int count;
+            while ((count = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
+            {
+                int start = Math.Max(0, text.Length - 32);
+                text.Append(buffer, 0, count);
+                if (text.ToString(start, text.Length - start).IndexOf("verify password", StringComparison.OrdinalIgnoreCase) >= 0)
+                    answer();
+            }
+            return text.ToString();
+        }
+
         private Tuple<int, string, string> RunProcess(string exe, string args, string stdinText,
-            int timeout = 15000, Stream apk = null, Stream capture = null)
+            int timeout = 15000, Stream apk = null, Stream capture = null, Action prompted = null)
         {
             var psi = new ProcessStartInfo(exe, args) {
                 UseShellExecute = false, CreateNoWindow = true,
@@ -2235,10 +2251,19 @@ namespace ChanganApp
             {
                 using (var p = Process.Start(psi))
                 {
-                    var err = p.StandardError.ReadToEndAsync();
-                    var output = capture == null ? p.StandardOutput.ReadToEndAsync() : null;
+                    int sent = 0;
+                    Action answer = null;
+                    if (prompted != null) answer = () => {
+                        if (System.Threading.Interlocked.Exchange(ref sent, 1) != 0) return;
+                        prompted();
+                        var bytes = Encoding.UTF8.GetBytes(stdinText);
+                        try { using (var pipe = p.StandardInput.BaseStream) pipe.Write(bytes, 0, bytes.Length); }
+                        catch (IOException) { }
+                    };
+                    var err = ReadProbeAsync(p.StandardError, answer);
+                    var output = capture == null ? ReadProbeAsync(p.StandardOutput, answer) : null;
                     Task drain = capture == null ? (Task)output : p.StandardOutput.BaseStream.CopyToAsync(capture);
-                    var input = Task.Run(() => {
+                    var input = prompted != null ? (Task)Task.FromResult(0) : Task.Run(() => {
                         using (var pipe = p.StandardInput.BaseStream)
                         {
                             if (apk != null) apk.CopyTo(pipe);
@@ -2267,7 +2292,7 @@ namespace ChanganApp
         }
 
         private Tuple<int, string, string> RunAdb(string args, bool withSerial, bool sendPasswordIfNeeded,
-            string target = null, int timeout = 0, Stream apk = null, Stream capture = null)
+            string target = null, int timeout = 0, Stream apk = null, Stream capture = null, Action prompted = null)
         {
             string serial = target ?? _selectedSerial;
             if (withSerial && (string.IsNullOrWhiteSpace(serial) || serial.Contains("\"")))
@@ -2278,7 +2303,7 @@ namespace ChanganApp
             string full = withSerial ? "-s \"" + serial + "\" " + args : args;
             string password = sendPasswordIfNeeded ? (_settings.AdbPassword ?? "adb36987") + "\n" : null;
             System.Threading.Interlocked.Increment(ref Updates.Active);
-            try{return RunProcess(_adbExe, full, password, timeout, apk, capture);}
+            try{return RunProcess(_adbExe, full, password, timeout, apk, capture, prompted);}
             finally{System.Threading.Interlocked.Decrement(ref Updates.Active);}
         }
 
@@ -2424,22 +2449,21 @@ namespace ChanganApp
             string model = null;
             string ver = null;
             string probeError = null;
-            await Task.Run(() =>
+            _needsPassword = false;
+            var probe = await Task.Run(() => RunAdb(
+                "shell \"echo; echo probe; getprop ro.product.model; getprop ro.build.version.release\"",
+                true, true, serial, prompted: () => _needsPassword = true));
+            var lines = probe.Item2.Replace("\r", "").Split('\n');
+            int marker = Array.FindIndex(lines, line => line.Trim() == "probe");
+            if (probe.Item1 != 0 || marker < 0)
+                probeError = _needsPassword ? T("ErrPassword") :
+                    (string.IsNullOrWhiteSpace(probe.Item3) ? T("EmptyResponse") : probe.Item3);
+            else
             {
-                var probe = RunAdb("shell \"echo probe; getprop ro.product.model; getprop ro.build.version.release; " + DeviceProfile.Query + "\"", true, false);
-                profileOutput = probe.Item2;
-                string combined = (probe.Item2 + "\n" + probe.Item3).ToLowerInvariant();
-                _needsPassword = combined.Contains("please input verify password");
-                if (!_needsPassword && probe.Item1 != 0) probeError = probe.Item3;
-                if (!_needsPassword) SplitPropLines(probe.Item2, out model, out ver);
-            });
-
-            if (_needsPassword)
-            {
-                var props = await Task.Run(() => RunAdb("shell \"getprop ro.product.model; getprop ro.build.version.release; " + DeviceProfile.Query + "\"", true, true));
-                profileOutput = props.Item2;
-                if (props.Item1 != 0) probeError = props.Item3;
-                SplitPropLines(props.Item2, out model, out ver);
+                SplitPropLines(string.Join("\n", lines.Skip(marker + 1)), out model, out ver);
+                var info = await Task.Run(() => RunAdb("shell \"" + DeviceProfile.Query + "\"",
+                    true, _needsPassword, serial, 5000));
+                if (info.Item1 == 0) profileOutput = info.Item2;
             }
 
             if (probeError != null)
@@ -2448,6 +2472,7 @@ namespace ChanganApp
                 _statusDot.Fill = _statusAura.Fill = BrushHex("#EF4444");
                 _statusText.Text = T("ConnectHint");
                 _deviceInfoText.Text = probeError;
+                AppendInstallLog(T("TagError"), probeError);
                 _connectBtn.Content = MakeButtonContent(IconLink, T("Connect"), BrushHex("OnAccent"));
                 return;
             }

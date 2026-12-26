@@ -1,5 +1,5 @@
 Package: changan735
-Version: 2.1.0-2
+Version: 2.1.0-2+usb1
 Architecture: amd64
 Section: utils
 Priority: optional

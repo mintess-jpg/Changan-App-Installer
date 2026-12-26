@@ -205,15 +205,15 @@ namespace ChanganApp
             if(serial==null){Log(T("DeviceRequiredMsg"));return;}
             dev.Serial=serial;
             try{
-                string cmd="echo probe; getprop ro.product.model; getprop ro.build.version.release; getprop ro.product.name; getprop ro.product.device; getprop ro.product.marketname; "+DeviceProfile.Query;
-                var response=await dev.Run(new[]{"shell",cmd});
-                if(response.Contains("verify password",StringComparison.OrdinalIgnoreCase))response=await dev.Shell(cmd);
-                profile=DeviceProfile.Parse(response);
-                string[] parts=response.Split(new[]{DeviceProfile.Marker},StringSplitOptions.None)[0].Replace("\r","").Split('\n');
+                var response=await dev.Probe();
+                string[] parts=response.Replace("\r","").Split('\n');
                 int start=Array.FindIndex(parts,x=>x.Trim()=="probe");
                 if(start<0)throw new IOException(T("ErrPassword"));
                 model=parts.Skip(start+1).FirstOrDefault(x=>DetectModel(x)>=0)??parts.ElementAtOrDefault(start+1)??"";
-                version=parts.ElementAtOrDefault(start+2)??"?";Log(T("ConnectedPrefix")+serial+"\n"+profile.Describe(T));
+                version=parts.ElementAtOrDefault(start+2)??"?";Log(T("ConnectedPrefix")+serial);
+                Draw();
+                profile=await dev.ReadProfile();
+                Log(profile.Describe(T));
             }catch{Disconnect();throw;}finally{Draw();}
         }
         async Task<string[]> Pick(bool many){

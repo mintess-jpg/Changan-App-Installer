@@ -59,8 +59,43 @@ namespace ChanganApp
                 File.Move(tmp,dest);
             } finally {File.Delete(tmp);}
         }
+        // A password prompt may arrive on either stream, without a newline.
+        static async Task<string> WatchPrompt(StreamReader reader, TaskCompletionSource<bool> prompt){
+            if(prompt==null)return await reader.ReadToEndAsync();
+            var buffer=new char[512];
+            var text=new StringBuilder();
+            int count;
+            while((count=await reader.ReadAsync(buffer,0,buffer.Length))>0){
+                text.Append(buffer,0,count);
+                int start=Math.Max(0,text.Length-count-40);
+                if(text.ToString(start,text.Length-start).Contains("verify password",StringComparison.OrdinalIgnoreCase))
+                    prompt.TrySetResult(true);
+            }
+            return text.ToString();
+        }
+        static async Task AnswerPrompt(Process p,TaskCompletionSource<bool> prompt,Task exit,string password){
+            if(await Task.WhenAny(prompt.Task,exit)==prompt.Task && !p.HasExited)
+                await Feed(p,null,password);
+        }
+        public async Task<string> Probe(){
+            const string cmd="echo; echo probe; getprop ro.product.model; getprop ro.build.version.release; getprop ro.product.name; getprop ro.product.device; getprop ro.product.marketname";
+            var response=await Run(new[]{"shell",cmd},true,false,15,null,null,true);
+            if(!response.Replace("\r","").Split('\n').Any(line=>line.Trim()=="probe"))
+                throw new IOException(T("ErrPassword"));
+            return response;
+        }
+        public async Task<DeviceProfile> ReadProfile(int seconds=5){
+            try{
+                var raw=await Run(new[]{"shell",DeviceProfile.Query},true,false,seconds,null,null,true);
+                if(raw.Contains(DeviceProfile.Marker))return DeviceProfile.Parse(raw);
+            }
+            catch(TimeoutException){}
+            catch(IOException){}
+            Log(T("ProfileUnavailable"));
+            return DeviceProfile.Parse("");
+        }
         public async Task<string> Run(string[] args,bool target=true,bool auth=false,int seconds=15,
-            Stream input=null,Stream output=null)
+            Stream input=null,Stream output=null,bool watchPassword=false)
         {
             var psi=new ProcessStartInfo(Adb){UseShellExecute=false,RedirectStandardOutput=true,
                 RedirectStandardError=true,RedirectStandardInput=true,CreateNoWindow=true};
@@ -73,15 +108,18 @@ namespace ChanganApp
             using(var deadline=new CancellationTokenSource(TimeSpan.FromSeconds(seconds))){
                 try{p.Start();}catch(System.ComponentModel.Win32Exception){throw new IOException(T("MissingToolTitle")+" · adb");}
                 using(deadline.Token.Register(delegate{try{p.Kill(true);}catch{}})){
-                    var errors=p.StandardError.ReadToEndAsync();
-                    var text=output==null?p.StandardOutput.ReadToEndAsync():null;
+                    var prompt=watchPassword?new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously):null;
+                    var exit=p.WaitForExitAsync();
+                    var errors=WatchPrompt(p.StandardError,prompt);
+                    var text=output==null?WatchPrompt(p.StandardOutput,prompt):null;
                     var drain=output==null?(Task)text:p.StandardOutput.BaseStream.CopyToAsync(output);
-                    var feed=Feed(p,input,auth?Password:null);
-                    var all=Task.WhenAll(errors,drain,feed,p.WaitForExitAsync());
+                    var feed=watchPassword?AnswerPrompt(p,prompt,exit,Password):Feed(p,input,auth?Password:null);
+                    var all=Task.WhenAll(errors,drain,feed,exit);
                     try{await all.WaitAsync(deadline.Token);}
                     catch(Exception){if(deadline.IsCancellationRequested)throw new TimeoutException(T("Timeout"));throw;}
                     string message=((text==null?"":text.Result)+"\n"+errors.Result).Trim();
                     if(!string.IsNullOrEmpty(Password))message=message.Replace(Password,"***");
+                    if(p.ExitCode!=0 && watchPassword && prompt.Task.IsCompleted)throw new IOException(T("ErrPassword"));
                     if(p.ExitCode!=0)throw new IOException(message.Length==0?T("EmptyResponse"):message);
                     return message;
                 }

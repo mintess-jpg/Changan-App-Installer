@@ -91,6 +91,15 @@ class Smoke {
  Render((FrameworkElement)w.Content,vehicle.Replace(" ","")+".png");
  Console.WriteLine("connected: "+vehicle);
  }
+ string savedPassword=settings.AdbPassword;
+ try {
+ settings.AdbPassword="sample";
+ File.WriteAllText("prompt.test","slow");
+ var slow=(Task)Call("RefreshDevicesAsync");
+ var wait=new DispatcherFrame();slow.ContinueWith(t=>wait.Continue=false);Dispatcher.PushFrame(wait);slow.Wait();
+ if((string)Field("_selectedSerial").GetValue(w)!="TEST" || !(bool)Field("_needsPassword").GetValue(w) ||
+ ((DeviceProfile)Field("_profile").GetValue(w)).Api!=null)throw new Exception("Slow USB profile disconnected");
+ }finally{settings.AdbPassword=savedPassword;File.Delete("prompt.test");}
  foreach(string f in queue)File.Delete(f);Directory.Delete(fixtures);
  foreach(string color in Theme.Accents){settings.Accent=color;Call("ApplyThemeChange");if(Theme.BrandHex!=Theme.Swatch(Array.IndexOf(Theme.Accents,color))||((ComboBox)Field("_deviceCombo").GetValue(w)).SelectedIndex!=0)throw new Exception(color);
  var bitmapIcon=(System.Windows.Media.Imaging.BitmapSource)w.Icon;
@@ -100,7 +109,7 @@ class Smoke {
  if(count<150)throw new Exception("Icon "+color);Console.WriteLine("Icon "+color+" OK");}
  Console.WriteLine("Accent changes OK");
  queue.Clear();settings.Language="en";Call("ApplyLocalization");
- var timeout=(Tuple<int,string,string>)Call("RunProcess",Path.GetFullPath("Mock.exe"),"slow",null,300,null,null);
+ var timeout=(Tuple<int,string,string>)Call("RunProcess",Path.GetFullPath("Mock.exe"),"slow",null,300,null,null,null);
  if(timeout.Item1!=-2)throw new Exception("timeout");
  Console.WriteLine("timeout OK");
  Field("_selectedSerial").SetValue(w,"TEST");

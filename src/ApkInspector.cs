@@ -37,7 +37,7 @@ namespace ChanganApp
 
     public static partial class ApkLabel
     {
-        public static ApkInfo Inspect(string path)
+        public static ApkInfo Inspect(string path,bool readLabel=true)
         {
             using(var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
             {
@@ -47,7 +47,8 @@ namespace ChanganApp
                 if(entries==null || !entries.TryGetValue("AndroidManifest.xml",out manifest)
                    || manifest.UncompressedSize>8388608 || manifest.CompressedSize>8388608) throw new InvalidDataException();
                 var info=new ApkInfo{FileName=Path.GetFileName(path),Bytes=file.Length};
-                InspectManifest(ReadEntry(file,manifest),info);
+                var xml=ReadEntry(file,manifest);
+                InspectManifest(xml,info);
                 foreach(string name in entries.Keys)
                 {
                     if(name.StartsWith("lib/",StringComparison.Ordinal) && name.EndsWith(".so",StringComparison.Ordinal))
@@ -60,7 +61,7 @@ namespace ChanganApp
                         info.Schemes.Add("v1");
                 }
                 InspectSigningBlock(file,directory,info);
-                info.Label=TryRead(path)??info.Package;
+                info.Label=(readLabel?ResolveLabel(file,entries,xml):null)??info.Package;
                 return info;
             }
         }
@@ -101,6 +102,10 @@ namespace ChanganApp
                         attrs.TryGetValue("package",out info.Package);
                         attrs.TryGetValue("versionCode",out info.Code);
                         attrs.TryGetValue("versionName",out info.Version);
+                        string major;
+                        uint high,low;
+                        if(attrs.TryGetValue("versionCodeMajor",out major) && uint.TryParse(major,out high) && uint.TryParse(info.Code,out low))
+                            info.Code=(((ulong)high<<32)|low).ToString();
                         attrs.TryGetValue("split",out info.Split);
                     }
                     if(depth==2 && tag=="uses-sdk")

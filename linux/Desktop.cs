@@ -63,8 +63,18 @@ namespace ChanganApp
         string T(string k){return Localization.T(config.Lang,k);}
         string F(string k,params object[] data){return string.Format(T(k),data);}
         static IBrush ColorOf(string x){return Brush.Parse(x);}
+        string lastArt;
         Bitmap Picture(string name){
-            if(!images.ContainsKey(name))images[name]=new Bitmap(Path.Combine(AppContext.BaseDirectory,name));
+            if(!images.ContainsKey(name)){
+                var image=new Bitmap(Path.Combine(AppContext.BaseDirectory,name));
+                if(images.Count>=5){
+                    string stale=images.Keys.First(k=>k.StartsWith("assets/trace") && k!=lastArt);
+                    var old=images[stale];images.Remove(stale);
+                    Avalonia.Threading.Dispatcher.UIThread.Post(()=>old.Dispose(),Avalonia.Threading.DispatcherPriority.Background);
+                }
+                images[name]=image;
+            }
+            if(name.StartsWith("assets/trace"))lastArt=name;
             return images[name];
         }
         public MainView(){
@@ -85,8 +95,9 @@ namespace ChanganApp
                 if(Environment.GetCommandLineArgs().Contains("--smoke"))return;
                 if(config.Intro)await Intro();
                 await Execute(Refresh);
+                await StartupUpdates();
             };
-            Closing+=(s,e)=>{if(busy)e.Cancel=true;};
+            Closing+=(s,e)=>{if(busy||starting)e.Cancel=true;};
             Closed+=(s,e)=>{foreach(var image in images.Values)image.Dispose();};
         }
         TextBlock Label(string text,double size=13,IBrush color=null,bool bold=false){
@@ -154,7 +165,7 @@ namespace ChanganApp
             layout=new Grid{RowDefinitions=new RowDefinitions("Auto,Auto,*,145"),ColumnDefinitions=new ColumnDefinitions("300,*"),Margin=new Thickness(18),IsEnabled=!busy};
             var brand=new StackPanel{Orientation=Orientation.Horizontal,Spacing=14,Margin=new Thickness(0,0,0,15)};
             brand.Children.Add(new Border{Width=32,Height=32,Background=accent,OpacityMask=new ImageBrush(Picture("logo.png"))});
-            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(Label("735",24,accent,true));brand.Children.Add(Label("LINUX   /   2.1.0 β2",11,muted));
+            brand.Children.Add(Label(T("AppTitle"),19,ink,true));brand.Children.Add(Label("735",24,accent,true));brand.Children.Add(Label("LINUX   /   2.1.0 β4",11,muted));
             Put(layout,brand,0,0,2);
             var menu=new WrapPanel{Margin=new Thickness(0,0,0,8)};
             for(int i=0;i<tabs.Length;i++){
@@ -221,6 +232,12 @@ namespace ChanganApp
                 FileTypeFilter=new[]{new FilePickerFileType("APK"){Patterns=new[]{"*.apk","*.APK"}}}});
             return items.Select(f=>f.TryGetLocalPath()).Where(File.Exists).ToArray();
         }
+        Task<Compatibility> CheckPackage(ApkInfo info){
+            var reader=new Device{Adb=dev.Adb,Serial=dev.Serial,Password=dev.Password,T=T,Log=Log};
+            return Compatibility.Check(info,reader.Serial==null?null:profile,T,
+                command=>reader.Run(new[]{"shell",command},true,false,6,null,null,true),
+                (remote,local)=>reader.Run(new[]{"pull",remote,local},true,false,15));
+        }
         async Task InspectFile(string path){
             var dlg=new Window{Title=T("Inspector"),Width=580,Height=550,MinWidth=350,MinHeight=250,
                 Background=bg,Foreground=ink,RequestedThemeVariant=RequestedThemeVariant,
@@ -239,7 +256,8 @@ namespace ChanganApp
                 try{
                     var info=await Task.Run(()=>ApkLabel.Inspect(path));
                     title.Text=info.Label;
-                    text.Text=info.Report(T);
+                    var fit=await CheckPackage(info);
+                    text.Text=fit.Report(T)+"\n\n"+info.Report(T);
                 }catch(Exception){text.Text=T("ApkInvalid");}
             };
             #if DEBUG
@@ -297,7 +315,15 @@ namespace ChanganApp
                 try{
                     Log(Path.GetFileName(file)+" · "+T(methods[m]));
                     if(m==1||m==3)await Task.Run(()=>Device.Sign(file,tmp));
-                    await dev.Install(m==1||m==3?tmp:file,m>=3,grant,replace);
+                    var candidate=m==1||m==3?tmp:file;
+                    ApkInfo info;
+                    try{info=await Task.Run(()=>ApkLabel.Inspect(candidate,false));}
+                    catch(Exception){Log(T("ApkInvalid"));continue;}
+                    var fit=await CheckPackage(info);
+                    string details=fit.Report(T);
+                    Log(details);
+                    if(fit.Blocked || (fit.Warning && await Choose(details+"\n"+T("FitProceed"),new[]{T("Continue")})!=1))continue;
+                    await dev.Install(candidate,m>=3,grant,replace);
                     ok++;Log(F("InstalledSuccess",Path.GetFileName(file)));
                 }catch(Exception ex){Log(F("InstalledFailed",Path.GetFileName(file),ex.Message));}
                 finally{File.Delete(tmp);}
@@ -335,7 +361,8 @@ namespace ChanganApp
                             await reader.Run(new[]{"pull",entry.ApkPath,tmp},true,false,90);
                             name=await Task.Run(()=>ApkLabel.TryRead(tmp));
                         }finally{File.Delete(tmp);dir.Delete();}
-                        if(stamp!=catalogVersion || tab!=2)break;
+                        if(stamp!=catalogVersion || tab!=2 || target!=dev.Serial)break;
+                        if(labels.Count>=512)labels.Remove(labels.Keys.First());
                         labels[key]=name;
                     }catch{continue;}
                 }
@@ -344,7 +371,7 @@ namespace ChanganApp
             if(stamp==catalogVersion && tab==2 && IsVisible)Filter();
         }
         void Filter(){
-            var found=packages.Where(a=>(a.Package+" "+a.Name).Contains(query,StringComparison.OrdinalIgnoreCase));
+            var found=packages.Where(a=>string.IsNullOrEmpty(query)||a.Package.Contains(query,StringComparison.OrdinalIgnoreCase)||(a.Name??"").Contains(query,StringComparison.OrdinalIgnoreCase));
             var entries=found.OrderBy(a=>sort==2&&a.IsSystem).ThenBy(a=>sort==1?a.Package:a.Name).ToArray();
             var old=appList.Tag as InstalledApp[];
             var selected=old==null?null:old.ElementAtOrDefault(appList.SelectedIndex);
@@ -430,6 +457,7 @@ namespace ChanganApp
                 Select(new[]{"Azərbaycan","Русский","English"},lang,v=>lang=v),Label(T("Method")),
                 Select(methods.Select(T).ToArray(),preferred,v=>preferred=v),Label(T("AdbPasswordLabel")),password,
                 Row(Btn(T("DiagSaveBtn"),Diagnostics),Click(T("ClearLogsBtn"),()=>{journal="";console.Text="";})));
+            left.Children.Add(UpdateControls());
             left.Margin=new Thickness(0,0,22,0);Put(grid,left,0);
             var right=Stack(Label(T("Themes"),13,accent,true),Label(T("AccentColor")),Select(colors.Select(T).ToArray(),color,v=>color=v),
                 Select(new[]{T("ThemeDark"),T("ThemeLight")},light?1:0,v=>light=v==1),Label(T("CarArt")),

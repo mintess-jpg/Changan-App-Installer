@@ -46,95 +46,30 @@ namespace ChanganApp
             }
         }
 
-        private static readonly BitmapSource[] Outlines=new BitmapSource[Models.Length];
+        // Share precomputed alpha masks with Linux and retain only the last tinted sketch.
+        private static BitmapSource _lastSketch;
+        private static int _lastModel=-1;
+        private static Color _lastAccent;
         private static BitmapSource Sketch(int index)
         {
-            if(Outlines[index]==null) Outlines[index]=TracePhoto(index);
-            var mask=Outlines[index];
-            var drawing=new DrawingVisual();
-            using(var dc=drawing.RenderOpen())
+            var accent=BrushHex("Accent");
+            if(index==_lastModel && _lastAccent==accent.Color && _lastSketch!=null)return _lastSketch;
+            using(var input=typeof(MainWindow).Assembly.GetManifestResourceStream("trace"+index))
             {
-                dc.PushOpacityMask(new ImageBrush(mask));
-                dc.DrawRectangle(BrushHex("Accent"),null,new Rect(0,0,mask.PixelWidth,mask.PixelHeight));
-                dc.Pop();
+                var mask=BitmapFrame.Create(input,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
+                var drawing=new DrawingVisual();
+                using(var dc=drawing.RenderOpen())
+                {
+                    dc.PushOpacityMask(new ImageBrush(mask));
+                    dc.DrawRectangle(accent,null,new Rect(0,0,mask.PixelWidth,mask.PixelHeight));
+                    dc.Pop();
+                }
+                var result=new RenderTargetBitmap(mask.PixelWidth,mask.PixelHeight,96,96,PixelFormats.Pbgra32);
+                result.Render(drawing);
+                result.Freeze();
+                _lastModel=index; _lastAccent=accent.Color; _lastSketch=result;
+                return result;
             }
-            var result=new RenderTargetBitmap(mask.PixelWidth,mask.PixelHeight,96,96,PixelFormats.Pbgra32);
-            result.Render(drawing);
-            return result;
-        }
-
-        // A two-scale gradient keeps the grille and window seams without painting the body.
-        private static BitmapSource TracePhoto(int index)
-        {
-            var photo=new FormatConvertedBitmap(VehiclePhoto(index),PixelFormats.Bgra32,null,0);
-            int w=photo.PixelWidth,h=photo.PixelHeight;
-            var data=new byte[w*h*4];
-            photo.CopyPixels(data,4*w,0);
-            var luma=new int[w*h];
-            for(int i=0;i<w*h;i++)
-            {
-                int k=i*4,alpha=data[k+3];
-                int y=(data[k]*11+data[k+1]*59+data[k+2]*30)/100;
-                luma[i]=(y*alpha+210*(255-alpha))/255;
-            }
-            // Reduce grain from studio reflections before looking for local maxima.
-            var smooth=new int[w*h];
-            for(int i=w+1;i<w*h-w-1;i++)
-                smooth[i]=(4*luma[i]+luma[i-1]+luma[i+1]+luma[i-w]+luma[i+w])/8;
-            luma=smooth;
-            int left=w,right=0,top=h,bottom=0;
-            var edges=new int[w*h];
-            for(int y=2;y<h-2;y++)
-            for(int x=2;x<w-2;x++)
-            {
-                int i=y*w+x;
-                if(index==29 && !EadoFrame(x,y))continue;
-                int dx=luma[i+1]-luma[i-1],dy=luma[i+w]-luma[i-w];
-                int grad=Math.Abs(dx)+Math.Abs(dy);
-                int wide=Math.Abs(luma[i+2]-luma[i-2])+Math.Abs(luma[i+w*2]-luma[i-w*2]);
-                int strength=grad+Math.Min(grad,wide)/2;
-                if(index==29)strength-=10;
-                int a=data[i*4+3];
-                if(a<110 && index!=6 && index!=29)continue;
-                if(a<252 && y>h*0.66 && index!=6 && index!=29)continue;
-                if(index==32 && y<12)continue;
-                if(index==3 && y>h*0.81)continue;
-                if(index==6 && y>h*0.84) continue;
-                bool rim=a>=248 && (data[4*(i-1)+3]<240 || data[4*(i+1)+3]<240 ||
-                    data[4*(i-w)+3]<240 || data[4*(i+w)+3]<240);
-                edges[i]=Math.Max(rim ? 250 : 0,strength-12);
-            }
-            for(int y=2;y<h-2;y++)
-            for(int x=2;x<w-2;x++)
-            {
-                int i=y*w+x;
-                int a=edges[i];
-                int dir=Math.Abs(luma[i+1]-luma[i-1])>Math.Abs(luma[i+w]-luma[i-w])?1:w;
-                if(a<edges[i-dir] || a<edges[i+dir]) a/=3;
-                a=Math.Min(255,a*5);
-                data[i*4+3]=(byte)a;
-                if(a>100){left=Math.Min(left,x);right=Math.Max(right,x);top=Math.Min(top,y);bottom=Math.Max(bottom,y);}
-            }
-            for(int i=0;i<w*h;i++)
-                if(i%w<2 || i%w>=w-2 || i/w<2 || i/w>=h-2)data[i*4+3]=0;
-            var mask=BitmapSource.Create(w,h,96,96,PixelFormats.Bgra32,null,data,w*4);
-            left=Math.Max(0,left-6); top=Math.Max(0,top-6);
-            right=Math.Min(w,right+7); bottom=Math.Min(h,bottom+7);
-            BitmapSource framed=new CroppedBitmap(mask,new Int32Rect(left,top,right-left,bottom-top));
-            if(index==6)framed=new TransformedBitmap(framed,new ScaleTransform(-1,1));
-            return framed;
-        }
-
-        // Exclude background architecture and pavement from the launch photo.
-        private static readonly int[] FrameX={14,24,67,149,222,260,342,394,471,517,540,544,518,485,413,301,254,155,40,14};
-        private static readonly int[] FrameY={197,122,97,75,26,14,12,23,66,74,106,159,181,194,197,216,240,229,217,197};
-        private static bool EadoFrame(int x,int y)
-        {
-            int[] xs=FrameX, ys=FrameY;
-            bool inside=false;
-            for(int i=1;i<xs.Length;i++)
-                if((ys[i]>y)!=(ys[i-1]>y) && x<xs[i]+(xs[i-1]-xs[i])*(y-ys[i])/(ys[i-1]-ys[i]))inside=!inside;
-            return inside;
         }
 
         private Border _vehicleCard;
@@ -331,6 +266,9 @@ namespace ChanganApp
                     var info=await System.Threading.Tasks.Task.Run(()=>ApkLabel.Inspect(file));
                     title.Text=info.Label;
                     text.Text=info.Report(T);
+                    if(!dlg.IsVisible)return;
+                    var fit=await CheckPackage(info,_selectedSerial);
+                    text.Text=fit.Report(T)+"\n\n"+info.Report(T);
                 } catch(Exception) { text.Text=T("ApkInvalid"); }
             };
             dlg.ShowDialog();

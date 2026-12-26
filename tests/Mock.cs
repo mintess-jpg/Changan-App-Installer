@@ -14,7 +14,24 @@ class Mock {
  if(a.Contains("echo probe")){Console.WriteLine("probe\n"+File.ReadAllText("vehicle.test")+"\n11");return 0;}
  if(a=="slow"){System.Threading.Thread.Sleep(7000);return 1;}
  if(!a.StartsWith("-s TEST "))return 2;
+ if(a.Contains("pm list packages -f --show-versioncode")){Console.WriteLine("__735_LIST_OK__");return 0;}
  if(a.Contains("exec-out")){
+ if(File.Exists("sample.test")){
+ if(Environment.GetEnvironmentVariable("CHANGAN_TEST_SIGNED")=="yes"){
+  using(var input=new MemoryStream()){
+   Console.OpenStandardInput().CopyTo(input);
+   if(input.Length<100 || input.GetBuffer()[0]!=80 || input.GetBuffer()[1]!=75 || !a.Contains("install -r -S "+input.Length))return 9;
+  }
+  Console.WriteLine("Success");return 0;
+ }
+ var expected=File.ReadAllBytes("sample.test");
+ if(!a.Contains("install -r -S "+expected.Length))return 3;
+ using(var input=Console.OpenStandardInput()){
+  for(int i=0;i<expected.Length;i++)if(input.ReadByte()!=expected[i])return 4;
+  if(input.ReadByte()!=-1)return 5;
+ }
+ Console.WriteLine("Success");return 0;
+ }
  if(!a.Contains("install -r -S 65547"))return 3;
  using(var m=new MemoryStream()){Console.OpenStandardInput().CopyTo(m);if(m.Length!=65547)return 4;
  for(int i=0;i<m.Length;i++)if(m.GetBuffer()[i]!=(byte)i)return 5;}

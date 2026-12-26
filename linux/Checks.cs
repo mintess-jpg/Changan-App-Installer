@@ -33,6 +33,8 @@ class Checks{
         if(ApkLabel.TryRead("signed.apk")!="Settings")return 2;
         var info=ApkLabel.Inspect("signed.apk");
         if(info.Certificates.Count!=1 || !info.Schemes.Contains("v2") || info.Package!="ru.hackchan.settings") return 4;
+        var fit=await Compatibility.Check(info,profile,T=>T,cmd=>d.Shell(cmd),null);
+        if(fit.Blocked || fit.Warning || fit.Unknown)return 9;
         Console.WriteLine("APK label PASS");
         return 0;
     }

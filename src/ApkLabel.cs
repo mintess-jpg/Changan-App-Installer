@@ -28,18 +28,7 @@ namespace ChanganApp
                     byte[] manifest = ReadEntry(fs, manifestEntry);
                     if (manifest == null) return null;
 
-                    uint refId;
-                    string literal;
-                    if (!ReadManifestLabel(manifest, out literal, out refId)) return null;
-                    if (!string.IsNullOrEmpty(literal)) return literal;
-                    if (refId == 0) return null;
-
-                    ZipEntry arscEntry;
-                    if (!entries.TryGetValue("resources.arsc", out arscEntry)) return null;
-
-                    byte[] arsc = ReadEntry(fs, arscEntry);
-                    if (arsc == null) return null;
-                    return LookupString(arsc, refId);
+                    return ResolveLabel(fs,entries,manifest);
                 }
             }
             catch
@@ -56,6 +45,29 @@ namespace ChanganApp
             public long CompressedSize;
             public long UncompressedSize;
             public long LocalOffset;
+        }
+
+        private static string ResolveLabel(FileStream fs,Dictionary<string,ZipEntry> entries,byte[] manifest)
+        {
+            try
+            {
+            uint refId;
+            string literal;
+            if (!ReadManifestLabel(manifest, out literal, out refId)) return null;
+            if (!string.IsNullOrEmpty(literal)) return literal;
+            if (refId == 0) return null;
+
+            ZipEntry arscEntry;
+            if (!entries.TryGetValue("resources.arsc", out arscEntry)) return null;
+
+            byte[] arsc = ReadEntry(fs, arscEntry);
+            if (arsc == null) return null;
+            return LookupString(arsc, refId);
+
+            }
+            catch (InvalidDataException) { return null; }
+            catch (IndexOutOfRangeException) { return null; }
+            catch (ArgumentException) { return null; }
         }
 
         private static Dictionary<string, ZipEntry> ReadCentralDirectory(FileStream fs, out long directory)
@@ -126,26 +138,16 @@ namespace ChanganApp
 
             if (entry.CompressedSize <= 0 || entry.CompressedSize > 256L * 1024 * 1024) return null;
 
-            byte[] compressed = new byte[entry.CompressedSize];
+            if (entry.UncompressedSize > 128*1024*1024 || dataOffset+entry.CompressedSize>fs.Length) return null;
+            if (entry.Method!=0 && entry.Method!=8) return null;
+            if (entry.Method==0 && entry.CompressedSize!=entry.UncompressedSize) return null;
             fs.Seek(dataOffset, SeekOrigin.Begin);
-            if (ReadFully(fs, compressed, compressed.Length) != compressed.Length) return null;
-
-            if (entry.Method == 0) return compressed;
-            if (entry.Method != 8) return null;
-
-            if (entry.UncompressedSize > 128*1024*1024) return null;
-            using (var input = new MemoryStream(compressed))
-            using (var inflater = new DeflateStream(input, CompressionMode.Decompress))
-            using (var output = new MemoryStream(entry.UncompressedSize > 0 ? (int)entry.UncompressedSize : 1 << 16))
+            var bytes = new byte[entry.UncompressedSize];
+            if(entry.Method==0)return ReadFully(fs,bytes,bytes.Length)==bytes.Length?bytes:null;
+            using (var inflater = new DeflateStream(fs, CompressionMode.Decompress,true))
             {
-                byte[] buffer = new byte[8192];
-                int got;
-                while ((got=inflater.Read(buffer,0,buffer.Length))>0)
-                {
-                    if (output.Length+got>entry.UncompressedSize) return null;
-                    output.Write(buffer,0,got);
-                }
-                return output.ToArray();
+                if(ReadFully(inflater,bytes,bytes.Length)!=bytes.Length || inflater.ReadByte()!=-1)return null;
+                return bytes;
             }
         }
 

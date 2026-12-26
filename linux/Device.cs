@@ -97,6 +97,8 @@ namespace ChanganApp
         public async Task<string> Run(string[] args,bool target=true,bool auth=false,int seconds=15,
             Stream input=null,Stream output=null,bool watchPassword=false)
         {
+            System.Threading.Interlocked.Increment(ref Updates.Active);
+            try{
             var psi=new ProcessStartInfo(Adb){UseShellExecute=false,RedirectStandardOutput=true,
                 RedirectStandardError=true,RedirectStandardInput=true,CreateNoWindow=true};
             if(target){
@@ -124,6 +126,7 @@ namespace ChanganApp
                     return message;
                 }
             }
+            }finally{System.Threading.Interlocked.Decrement(ref Updates.Active);}
         }
         static async Task Feed(Process p,Stream data,string password){
             using(var stdin=p.StandardInput.BaseStream){

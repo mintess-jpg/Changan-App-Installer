@@ -12,7 +12,7 @@ RU  Распакуйте архив и запустите ./start.sh без sudo
 
 Linux Mint, Ubuntu, Kubuntu, Xubuntu, Debian, Kali
     sudo apt install adb
-    Or install the local package with sudo apt install ./changan735_2.1.0-2_amd64.deb
+    Or install the local package with sudo apt install ./changan735_2.1.0-2+usb1_amd64.deb
 Fedora
     sudo dnf install android-tools
 CachyOS / Arch
